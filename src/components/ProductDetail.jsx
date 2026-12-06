@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Layout from './common/Layout';
+import { extractList } from '../utils/api';
 
 function ProductDetail() {
     const { id } = useParams();
@@ -17,14 +18,14 @@ function ProductDetail() {
 
     const fetchProduct = async () => {
         try {
-            const response = await axios.get(`/products`);
+            const response = await axios.get('/products?page=0&size=1000');
             // The backend /view/{id} returns HTML, but /products returns JSON.
             // Let's find the specific product in the list or assume there's a JSON endpoint for single product.
             // Looking at ProductController, @GetMapping("/view/{id}") returns String (view).
             // However, there's no @GetMapping("/{id}") returning ResponseEntity<Product>.
             // I'll fetch all and filter for now, or check if I missed one.
-            const allProds = response.data;
-            const found = allProds.find(p => p.id.toString() === id);
+            const allProds = extractList(response.data);
+            const found = allProds.find(p => String(p.id) === id);
 
             if (found) {
                 setProduct(found);
@@ -136,7 +137,7 @@ function ProductDetail() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="flex justify-between border-b border-gray-50 py-4">
                             <span className="text-gray-500 font-medium">Category</span>
-                            <span className="text-gray-900 font-bold">{product.categoryName || 'General'}</span>
+                            <span className="text-gray-900 font-bold">{product.categoryName || product.category?.name || 'General'}</span>
                         </div>
                         <div className="flex justify-between border-b border-gray-50 py-4">
                             <span className="text-gray-500 font-medium">Brand</span>
