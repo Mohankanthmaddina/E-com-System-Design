@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "MegaMartApplication",
+            "request": "launch",
+            "mainClass": "com.example.buildpro.MegaMartApplication",
+            "projectName": "MegaMartApplication"
+        },
+        {
+            "type": "java",
+            "name": "Debug MegaMartApplication",
+            "request": "launch",
+            "mainClass": "com.example.buildpro.MegaMartApplication",
+            "projectName": "MegaMartApplication"
+        }
+    ]
+}
