@@ -1,6 +1,5 @@
 package com.example.buildpro.dto;
 
-import com.example.buildpro.dto.UserSummaryDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

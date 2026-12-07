@@ -5,12 +5,11 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,23 +29,26 @@ import com.razorpay.RazorpayClient;
 @RequestMapping("/payment")
 public class PaymentController {
 
-    @Autowired
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
 
-    @Autowired
-    private CartService cartService;
+    private final CartService cartService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private AddressService addressService;
+    private final AddressService addressService;
 
     @Value("${razorpay.key.id}")
     private String razorpayKeyId;
 
     @Value("${razorpay.key.secret}")
     private String razorpayKeySecret;
+
+    public PaymentController(PaymentService paymentService, CartService cartService, UserService userService, AddressService addressService) {
+        this.paymentService = paymentService;
+        this.cartService = cartService;
+        this.userService = userService;
+        this.addressService = addressService;
+    }
 
     @GetMapping("/checkout")
     public String checkoutPage(Model model, @RequestParam Long userId, @RequestParam(required = false) Long addressId) {
@@ -272,12 +274,12 @@ public class PaymentController {
 
     @GetMapping("/success")
     public String paymentSuccess(@RequestParam Long orderId, Model model) {
-        System.out.println("=== PAYMENT SUCCESS PAGE ===");
+       /* System.out.println("=== PAYMENT SUCCESS PAGE ===");
         System.out.println("Order ID: " + orderId);
-
+*/
         try {
             Order order = paymentService.getOrderById(orderId);
-            System.out.println("✅ Order found: " + order.getOrderNumber());
+            //System.out.println("✅ Order found: " + order.getOrderNumber());
 
             // Calculate order totals for display
             double subtotal = order.getTotalAmount();
@@ -294,11 +296,11 @@ public class PaymentController {
             model.addAttribute("paymentMethod", order.getPaymentMethod());
             model.addAttribute("orderDate", order.getOrderDate());
 
-            System.out.println("✅ Redirecting to payment-success template");
+            //System.out.println("✅ Redirecting to payment-success template");
             return "payment-success";
         } catch (Exception e) {
-            System.err.println("❌ Error loading order: " + e.getMessage());
-            e.printStackTrace();
+            //System.err.println("❌ Error loading order: " + e.getMessage());
+            //e.printStackTrace();
             model.addAttribute("error", "Order not found: " + e.getMessage());
             return "payment-error";
         }

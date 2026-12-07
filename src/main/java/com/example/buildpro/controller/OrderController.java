@@ -4,7 +4,6 @@ import com.example.buildpro.model.Order;
 import com.example.buildpro.model.User;
 import com.example.buildpro.service.OrderService;
 import com.example.buildpro.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -14,11 +13,14 @@ import java.util.Optional;
 @RequestMapping("/orders")
 public class OrderController {
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public OrderController(OrderService orderService, UserService userService) {
+        this.orderService = orderService;
+        this.userService = userService;
+    }
 
     @PostMapping
     public ResponseEntity<?> createOrder(

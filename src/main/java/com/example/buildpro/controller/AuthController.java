@@ -11,9 +11,8 @@ import com.example.buildpro.dto.RegisterRequest;
 import com.example.buildpro.dto.OTPRequest;
 import com.example.buildpro.service.UserService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,6 +32,14 @@ import org.springframework.http.HttpStatus;
 @RestController
 public class AuthController {
 
+    public AuthController(AuthService authService, UserService userService, JwtUtil jwtUtil, AuthenticationManager authenticationManager, RefreshTokenService refreshTokenService) {
+        this.authService = authService;
+        this.userService = userService;
+        this.jwtUtil = jwtUtil;
+        this.authenticationManager = authenticationManager;
+        this.refreshTokenService = refreshTokenService;
+    }
+
     /**
      * Basic email format validation (fallback)
      */
@@ -45,22 +52,17 @@ public class AuthController {
         return lowerEmail.matches(regex);
     }
 
-    @Autowired
-    private AuthService authService;
+    private final AuthService authService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
 
 
-    @Autowired
-    private JwtUtil jwtUtil;
+    private final JwtUtil jwtUtil;
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
 
-    @Autowired
-    private RefreshTokenService refreshTokenService;
+    private final RefreshTokenService refreshTokenService;
 
     @PostMapping("/login")
     @ResponseBody
@@ -139,7 +141,7 @@ public class AuthController {
                     new UserSummaryDTO(user.getId(), user.getName(), user.getRole().name()), redirectUrl));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            //e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of(
                     "error", "Login failed due to server error",
                     "message", e.getMessage() != null ? e.getMessage() : "Internal server error",
@@ -285,8 +287,7 @@ public class AuthController {
                     "message", e.getMessage(),
                     "type", "registration_error"));
         } catch (Exception e) {
-            System.out.println("Registration error: " + e.getMessage());
-            e.printStackTrace();
+            //log e.printsStackTree()
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Registration failed",
                     "message", "An error occurred during registration. Please try again.",
@@ -355,7 +356,7 @@ public class AuthController {
                         "type", "invalid_otp"));
             }
         } catch (Exception e) {
-            System.out.println("OTP verification error: " + e.getMessage());
+            //System.out.println("OTP verification error: " + e.getMessage());
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Verification failed",
                     "message", "An error occurred during verification. Please try again.",

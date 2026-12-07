@@ -6,7 +6,6 @@ import com.example.buildpro.model.Cart;
 import com.example.buildpro.model.User;
 import com.example.buildpro.service.CartService;
 import com.example.buildpro.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,17 +17,19 @@ import java.util.Optional;
 @RequestMapping("/cart")
 public class CartController {
 
-    @Autowired
-    private CartService cartService;
+    private final CartService cartService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public CartController(CartService cartService, UserService userService) {
+        this.cartService = cartService;
+        this.userService = userService;
+    }
 
     // Thymeleaf view for cart page
     @GetMapping("/view")
     public String viewCartPage(@RequestParam Long userId, Model model) {
         Optional<User> userOpt = userService.findById(userId);
-        System.out.println("****************************************************************");
         if (userOpt.isEmpty()) {
             return "redirect:/login"; // or handle error properly
         }
@@ -36,22 +37,21 @@ public class CartController {
         Cart cart = cartService.getOrCreateCart(userOpt.get());
         model.addAttribute("cart", cart);
         model.addAttribute("userId", userId);
-        System.out.println("Rendering cart page for userId: " + userId + ", Cart items: ");
+        //System.out.println("Rendering cart page for userId: " + userId + ", Cart items: ");
         return "cart"; // cart.html (Thymeleaf)
     }
 
     @GetMapping("/checkout")
     public String checkoutPage(@RequestParam Long userId) {
-        System.out.println("Debug - CartController redirecting to checkout with userId: " + userId);
-        return "redirect:/checkout?userId=" + userId; // redirect to checkout page with address selection
+        //System.out.println("Debug - CartController redirecting to checkout with userId: " + userId);
+        return "redirect:/checkout?userId=" + userId; // redirect to check out page with address selection
     }
 
     // ✅ REST API to get cart for userId
     @GetMapping
     public ResponseEntity<CartDTO> getCart(@RequestParam Long userId) {
         Optional<User> userOpt = userService.findById(userId);
-        System.out.println("Fetching cart for userId: " + userId +
-                ", User found: " + userOpt.isPresent());
+        //System.out.println("Fetching cart for userId: " + userId +", User found: " + userOpt.isPresent());
 
         if (userOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -61,7 +61,7 @@ public class CartController {
         Cart cart = cartService.getOrCreateCart(user); // Use getOrCreateCart instead
 
         if (cart == null || cart.getCartItems().isEmpty()) {
-            System.out.println("Cart is empty for userId: " + userId);
+            //System.out.println("Cart is empty for userId: " + userId);
             CartDTO emptyCart = new CartDTO();
             emptyCart.setCartId(cart != null ? cart.getId() : null);
             emptyCart.setItems(new java.util.ArrayList<>());
@@ -84,11 +84,7 @@ public class CartController {
                     return dto;
                 }).toList());
 
-        // Debug print
-        cartDTO.getItems().forEach(i -> System.out.println("Item -> " + i.getProductName() +
-                ", Qty: " + i.getQuantity() +
-                ", Price: " + i.getPrice() +
-                ", Subtotal: " + i.getSubtotal()));
+        // Debug print log needed
 
         return ResponseEntity.ok(cartDTO);
     }

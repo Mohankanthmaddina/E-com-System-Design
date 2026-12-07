@@ -1,7 +1,6 @@
 package com.example.buildpro.controller;
 
 import com.example.buildpro.service.IndianLocationService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,8 +10,11 @@ import java.util.Map;
 @RequestMapping("/api/location")
 public class LocationController {
 
-    @Autowired
-    private IndianLocationService locationService;
+    private final IndianLocationService locationService;
+
+    public LocationController(IndianLocationService locationService) {
+        this.locationService = locationService;
+    }
 
     @GetMapping("/address")
     public ResponseEntity<Map<String, String>> getAddressFromCoordinates(

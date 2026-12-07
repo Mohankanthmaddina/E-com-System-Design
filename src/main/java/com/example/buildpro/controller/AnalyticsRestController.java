@@ -7,7 +7,7 @@ import com.example.buildpro.model.analytics.ProductTrendingAnalytics;
 import com.example.buildpro.model.analytics.UserCategoryPreference;
 import com.example.buildpro.service.AnalyticsService;
 import com.example.buildpro.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,11 +18,14 @@ import java.util.*;
 @RequestMapping("/api/analytics")
 public class AnalyticsRestController {
 
-    @Autowired
-    private AnalyticsService analyticsService;
+    private final AnalyticsService analyticsService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public AnalyticsRestController(AnalyticsService analyticsService, UserService userService) {
+        this.analyticsService = analyticsService;
+        this.userService = userService;
+    }
 
     /**
      * REST endpoint providing personalized product feed for logged-in user or guest.

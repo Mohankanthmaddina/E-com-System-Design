@@ -5,7 +5,6 @@ import com.example.buildpro.model.Order;
 import com.example.buildpro.service.UserService;
 import com.example.buildpro.service.OrderService;
 import com.example.buildpro.service.ComplaintService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,17 +17,20 @@ import java.util.Optional;
 @RequestMapping("/api/profile")
 public class UserProfileRestController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
 
-    @Autowired
-    private ComplaintService complaintService;
+    private final ComplaintService complaintService;
 
     @org.springframework.beans.factory.annotation.Value("${spring.mail.username:mohankanthmaddina1784@gmail.com}")
     private String supportEmail;
+
+    public UserProfileRestController(UserService userService, OrderService orderService, ComplaintService complaintService) {
+        this.userService = userService;
+        this.orderService = orderService;
+        this.complaintService = complaintService;
+    }
 
     @GetMapping("/support-email")
     public ResponseEntity<Map<String, String>> getSupportEmail() {

@@ -3,17 +3,14 @@ package com.example.buildpro.controller;
 import com.example.buildpro.model.Product;
 import com.example.buildpro.dto.ProductDTO;
 import com.example.buildpro.model.Category;
+
 import com.example.buildpro.service.CartService;
 import com.example.buildpro.service.ProductService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import com.example.buildpro.model.User;
 import com.example.buildpro.service.UserService;
 import java.util.Map;
@@ -27,20 +24,18 @@ import org.springframework.data.web.PageableDefault;
 @RequestMapping("/products")
 public class ProductController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private CartService cartService;
+    private final CartService cartService;
 
-    @Autowired
-    private com.example.buildpro.service.AnalyticsService analyticsService;
 
 
     private final ProductService productService;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, UserService userService, CartService cartService) {
         this.productService = productService;
+        this.userService = userService;
+        this.cartService = cartService;
     }
     @GetMapping
     public ResponseEntity<Page<Product>> getProducts(

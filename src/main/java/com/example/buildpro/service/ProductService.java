@@ -20,14 +20,23 @@ import org.springframework.data.domain.Pageable;
 @Service
 public class ProductService {
 
-    @Autowired
-    private ProductRepository productRepository;
+    //@Autowired
+    private final ProductRepository productRepository;
+
+    // @Autowired is optional when there is only one constructor
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
 
     @Autowired
     private CategoryRepository categoryRepository;
 
-    @Autowired
     private GeminiSearchService geminiSearchService;
+
+    @Autowired
+    public void GeminiSearchService(GeminiSearchService geminiSearchService) {
+        this.geminiSearchService = geminiSearchService;
+    }
 
     public List<Product> getAllProducts() {
         return productRepository.findAll();
@@ -86,7 +95,6 @@ public class ProductService {
     }
     public List<Product> searchProducts(String query) {
         try {
-            System.out.println("Attempting Gemini AI search for query: " + query);
             List<ProductDTO> allProductsDTO = getAllProductsDTO();
             List<Long> rankedIds = geminiSearchService.searchProducts(query, allProductsDTO);
             

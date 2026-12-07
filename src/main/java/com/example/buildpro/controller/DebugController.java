@@ -4,10 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
+
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,26 +20,26 @@ import com.example.buildpro.repository.OrderItemRepository;
 import com.example.buildpro.repository.OrderRepository;
 import com.example.buildpro.repository.ProductRepository;
 import com.example.buildpro.service.AdminService;
-//page
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 
 @RestController
 @RequestMapping("/debug")
 public class DebugController {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private OrderItemRepository orderItemRepository;
+    private final OrderItemRepository orderItemRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
-    @Autowired
-    private AdminService adminService;
+    private final AdminService adminService;
+
+    public DebugController(OrderRepository orderRepository, OrderItemRepository orderItemRepository, ProductRepository productRepository, AdminService adminService) {
+        this.orderRepository = orderRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.productRepository = productRepository;
+        this.adminService = adminService;
+    }
 
     @GetMapping("/orders")
     public ResponseEntity<Map<String, Object>> debugOrders() {
@@ -97,7 +95,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -122,7 +120,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -133,7 +131,7 @@ public class DebugController {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            System.out.println("Testing AdminService for order ID: " + id);
+            //System.out.println("Testing AdminService for order ID: " + id);
             OrderDTO orderDTO = adminService.getOrderDTOById(id);
 
             if (orderDTO == null) {
@@ -171,7 +169,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -223,7 +221,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -234,8 +232,8 @@ public class DebugController {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            System.out.println("=== DEBUG USER ORDERS ===");
-            System.out.println("Fetching orders for user ID: " + userId);
+            /*System.out.println("=== DEBUG USER ORDERS ===");
+            System.out.println("Fetching orders for user ID: " + userId);*/
 
             // Test AdminService method
             List<OrderDTO> userOrders = adminService.getOrdersByUserId(userId);
@@ -250,7 +248,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -261,8 +259,8 @@ public class DebugController {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            System.out.println("=== DEBUG ORDER DETAILS ===");
-            System.out.println("Testing order details for order ID: " + orderId);
+            /*System.out.println("=== DEBUG ORDER DETAILS ===");
+            System.out.println("Testing order details for order ID: " + orderId);*/
 
             // Test AdminService method
             OrderDTO orderDTO = adminService.getOrderDTOById(orderId);
@@ -304,7 +302,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);
@@ -324,7 +322,7 @@ public class DebugController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
-            e.printStackTrace();
+            //e.printStackTrace();
         }
 
         return ResponseEntity.ok(result);

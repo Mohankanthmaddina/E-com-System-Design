@@ -2,7 +2,6 @@ package com.example.buildpro.controller;
 
 import com.example.buildpro.model.Category;
 import com.example.buildpro.service.ProductService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -13,8 +12,11 @@ import java.util.List;
 @RequestMapping("/categories")
 public class CategoryController {
 
-    @Autowired
-    private ProductService productService;
+    private final ProductService productService;
+
+    public CategoryController(ProductService productService) {
+        this.productService = productService;
+    }
 
     // Serve the Thymeleaf HTML page with categories data
     @GetMapping("/view")

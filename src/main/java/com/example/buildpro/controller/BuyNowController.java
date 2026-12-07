@@ -7,12 +7,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,26 +34,29 @@ import com.razorpay.RazorpayClient;
 @RequestMapping("/buynow")
 public class BuyNowController {
 
-    @Autowired
-    private ProductService productService;
+    private final ProductService productService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private AddressService addressService;
+    private final AddressService addressService;
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
 
     @Value("${razorpay.key.id}")
     private String razorpayKeyId;
 
     @Value("${razorpay.key.secret}")
     private String razorpayKeySecret;
+
+    public BuyNowController(ProductService productService, UserService userService, AddressService addressService, OrderRepository orderRepository, PaymentService paymentService) {
+        this.productService = productService;
+        this.userService = userService;
+        this.addressService = addressService;
+        this.orderRepository = orderRepository;
+        this.paymentService = paymentService;
+    }
 
     /**
      * Display Buy Now Checkout Page
@@ -68,10 +69,10 @@ public class BuyNowController {
             @RequestParam(defaultValue = "1") Integer quantity,
             Model model) {
 
-        System.out.println("=== BUY NOW CHECKOUT PAGE ===");
+        /*System.out.println("=== BUY NOW CHECKOUT PAGE ===");
         System.out.println("Product ID: " + productId);
         System.out.println("User ID: " + userId);
-        System.out.println("Quantity: " + quantity);
+        System.out.println("Quantity: " + quantity);*/
 
         try {
             // Verify user
@@ -115,11 +116,11 @@ public class BuyNowController {
             model.addAttribute("userId", user.getId());
             model.addAttribute("productId", productId);
 
-            System.out.println("✅ Buy Now checkout page loaded successfully");
+            //System.out.println("✅ Buy Now checkout page loaded successfully");
             return "buy-now-checkout";
 
         } catch (Exception e) {
-            System.err.println("❌ Error loading Buy Now checkout: " + e.getMessage());
+            //System.err.println("❌ Error loading Buy Now checkout: " + e.getMessage());
             e.printStackTrace();
             return "redirect:/products/view?error=Error loading checkout";
         }
@@ -137,14 +138,6 @@ public class BuyNowController {
             @RequestParam(defaultValue = "1") Integer quantity,
             @RequestParam(defaultValue = "cod") String paymentMethod,
             Model model) {
-
-        System.out.println("=== PROCESSING BUY NOW ORDER ===");
-        System.out.println("Product ID: " + productId);
-        System.out.println("User ID: " + userId);
-        System.out.println("Address ID: " + addressId);
-        System.out.println("Quantity: " + quantity);
-        System.out.println("Payment Method: " + paymentMethod);
-
         try {
             // Verify user
             Optional<User> userOpt = userService.findById(userId);
@@ -228,12 +221,12 @@ public class BuyNowController {
             model.addAttribute("total", total);
             model.addAttribute("paymentMethod", paymentMethod.toUpperCase());
 
-            System.out.println("✅ Buy Now order created successfully - Order ID: " + savedOrder.getId());
+            //System.out.println("✅ Buy Now order created successfully - Order ID: " + savedOrder.getId());
             return "payment-success";
 
         } catch (Exception e) {
-            System.err.println("❌ Error processing Buy Now: " + e.getMessage());
-            e.printStackTrace();
+            /*System.err.println("❌ Error processing Buy Now: " + e.getMessage());
+            e.printStackTrace();*/
             return "redirect:/buynow/checkout?productId=" + productId + "&userId=" + userId + "&quantity=" + quantity
                     + "&error=Error processing order";
         }
@@ -241,7 +234,7 @@ public class BuyNowController {
 
     /**
      * Add Address endpoint for Buy Now flow
-     * Handles adding new address and redirecting back to checkout
+     * Handles adding new address and redirecting back to check out
      */
     @PostMapping("/add-address")
     public String addAddress(
@@ -257,8 +250,8 @@ public class BuyNowController {
             @RequestParam String postalCode,
             @RequestParam(defaultValue = "India") String country) {
 
-        System.out.println("=== ADDING ADDRESS FOR BUY NOW ===");
-        System.out.println("User ID: " + userId);
+        /*System.out.println("=== ADDING ADDRESS FOR BUY NOW ===");
+        System.out.println("User ID: " + userId);*/
 
         try {
             // Verify user
@@ -284,7 +277,7 @@ public class BuyNowController {
             // Save address
             addressService.createAddress(user, address);
 
-            System.out.println("✅ Address added successfully");
+            //System.out.println("✅ Address added successfully");
 
             // Redirect back to Buy Now checkout
             return "redirect:/buynow/checkout?productId=" + productId
@@ -308,7 +301,7 @@ public class BuyNowController {
      */
     @GetMapping("/invoice/{orderId}")
     public String generateInvoice(@PathVariable Long orderId, Model model) {
-        System.out.println("=== GENERATING INVOICE FOR ORDER: " + orderId + " ===");
+        //System.out.println("=== GENERATING INVOICE FOR ORDER: " + orderId + " ===");
 
         try {
             // Get order details
@@ -330,12 +323,12 @@ public class BuyNowController {
             model.addAttribute("paymentMethod", order.getPaymentMethod());
             model.addAttribute("status", order.getStatus());
 
-            System.out.println("✅ Invoice generated successfully");
+            //System.out.println("✅ Invoice generated successfully");
             return "invoice";
 
         } catch (Exception e) {
-            System.err.println("❌ Error generating invoice: " + e.getMessage());
-            e.printStackTrace();
+            //System.err.println("❌ Error generating invoice: " + e.getMessage());
+            //e.printStackTrace();
             return "redirect:/products/view?error=Error generating invoice";
         }
     }
@@ -518,11 +511,11 @@ public class BuyNowController {
             @RequestParam Long addressId,
             @RequestParam(defaultValue = "1") Integer quantity) {
 
-        System.out.println("=== PROCESSING BUY NOW COD ORDER (REST) ===");
+       /* System.out.println("=== PROCESSING BUY NOW COD ORDER (REST) ===");
         System.out.println("Product ID: " + productId);
         System.out.println("User ID: " + userId);
         System.out.println("Address ID: " + addressId);
-        System.out.println("Quantity: " + quantity);
+        System.out.println("Quantity: " + quantity);*/
 
         try {
             // Verify user
@@ -614,8 +607,8 @@ public class BuyNowController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            System.err.println("❌ Error processing Buy Now COD (REST): " + e.getMessage());
-            e.printStackTrace();
+            //System.err.println("❌ Error processing Buy Now COD (REST): " + e.getMessage());
+            //e.printStackTrace();
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", "Error processing order: " + e.getMessage());

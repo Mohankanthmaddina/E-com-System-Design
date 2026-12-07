@@ -5,7 +5,6 @@ import com.example.buildpro.dto.CategorySalesReport;
 import com.example.buildpro.dto.TrendingItemReport;
 import com.example.buildpro.dto.SalesSummaryReport;
 import com.example.buildpro.dto.MonthlySalesData;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +16,11 @@ import java.util.List;
 @RequestMapping("/admin/reports")
 public class ReportsController {
 
-    @Autowired
-    private ReportsService reportsService;
+    private final ReportsService reportsService;
+
+    public ReportsController(ReportsService reportsService) {
+        this.reportsService = reportsService;
+    }
 
     @GetMapping
     public String reportsPage(Model model) {
