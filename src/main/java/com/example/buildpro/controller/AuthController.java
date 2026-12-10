@@ -29,6 +29,9 @@ import com.example.buildpro.service.RefreshTokenService;
 import jakarta.servlet.http.Cookie;
 import org.springframework.http.HttpStatus;
 
+//loggers
+import lombok.extern.slf4j.Slf4j;
+
 @RestController
 public class AuthController {
 
@@ -370,6 +373,7 @@ public class AuthController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal())) {
+
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Not authenticated"));
         }
 

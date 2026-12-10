@@ -16,7 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+//loggers
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/admin")
 public class AdminRestController {
@@ -46,8 +49,10 @@ public class AdminRestController {
     public ResponseEntity<?> addProduct(@RequestBody ProductDTO productDTO) {
         try {
             productService.saveProduct(productDTO);
+            log.info("message : Product Added Successfully, Log_Id : {},product_id : {}","AdminProduct200",productDTO.getId());
             return ResponseEntity.ok(Map.of("message", "Product added successfully"));
         } catch (Exception e) {
+            log.warn("message : Failed Add Product ,Log_Id :{} product_id : {}","AdminProduct401",productDTO.getId());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -56,8 +61,10 @@ public class AdminRestController {
     public ResponseEntity<?> updateProduct(@PathVariable Long id, @RequestBody ProductDTO productDTO) {
         try {
             productService.updateProduct(id, productDTO);
+            log.info("message : Product Updated Successfully, Log_Id : {},product_id : {}","AdminProduct202",productDTO.getId());
             return ResponseEntity.ok(Map.of("message", "Product updated successfully"));
         } catch (Exception e) {
+            log.warn("message : Failed Update Product ,Log_Id :{} product_id : {}","AdminProduct401",productDTO.getId());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -78,6 +85,7 @@ public class AdminRestController {
     public ResponseEntity<?> addCategory(@RequestBody Category category) {
         try {
             productService.createCategory(category);
+
             return ResponseEntity.ok(Map.of("message", "Category added successfully"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -88,8 +96,10 @@ public class AdminRestController {
     public ResponseEntity<?> updateCategory(@PathVariable Long id, @RequestBody Category category) {
         try {
             productService.updateCategory(id, category);
+            log.info("message : Category Updated Successfully, Log_Id : {},category_id: {}","AdminCategory202",category.getId());
             return ResponseEntity.ok(Map.of("message", "Category updated successfully"));
         } catch (Exception e) {
+            log.info("message : Failed to Update Category {}, Log_Id : {},category_id: {}",e.getMessage(),"AdminCategory401",category.getId());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -141,8 +151,10 @@ public class AdminRestController {
         try {
             LocalDateTime start = LocalDateTime.parse(startDate);
             LocalDateTime end = LocalDateTime.parse(endDate);
+            log.info("message : Sales Report Generated Successfully, Log_id : {}","SalesReport200");
             return ResponseEntity.ok(adminService.getSalesReport(start, end));
         } catch (Exception e) {
+            log.info("message : Failed Sales Report Generation, Log_id : {}","SalesReport401");
             return ResponseEntity.badRequest().body("Invalid date format. Use ISO-8601 (YYYY-MM-DDTHH:MM:SS)");
         }
     }
