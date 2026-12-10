@@ -21,9 +21,11 @@ import java.util.Arrays;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+        private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-        @Autowired
-        private JwtAuthenticationFilter jwtAuthenticationFilter;
+        public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+                this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        }
 
         @Bean
         public PasswordEncoder passwordEncoder() {
@@ -95,6 +97,8 @@ public class SecurityConfig {
                                 "https://www.buildersmartenterprices.in",
                                 "http://3.93.128.194",
                                 "https://3.93.128.194"
+
+
                 ));
                 configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                 configuration.setAllowedHeaders(Arrays.asList("*"));

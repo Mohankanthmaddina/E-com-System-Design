@@ -22,26 +22,32 @@ import com.example.buildpro.model.User;
 import com.example.buildpro.service.AddressService;
 import com.example.buildpro.service.IndianLocationService;
 import com.example.buildpro.service.UserService;
-
+import lombok.extern.slf4j.Slf4j;
+@Slf4j
 @RestController
 @RequestMapping("/addresses")
 public class AddressController {
 
-    @Autowired
-    private AddressService addressService;
+    private final AddressService addressService;
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private IndianLocationService locationService;
+    private final IndianLocationService locationService;
+
+    public AddressController(AddressService addressService, UserService userService, IndianLocationService locationService) {
+        this.addressService = addressService;
+        this.userService = userService;
+        this.locationService = locationService;
+    }
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<Address>> getUserAddresses(@PathVariable Long userId) {
         Optional<User> userOpt = userService.findById(userId);
         if (userOpt.isEmpty()) {
+            log.warn("Log_ID : {} | Address not found for user: {}", "AddressController404", userId);
             return ResponseEntity.notFound().build();
         }
+        log.info("Log_ID : {} | Address found for user: {}", "AddressController200", userId);
         return ResponseEntity.ok(addressService.getUserAddresses(userOpt.get()));
     }
 
@@ -49,8 +55,10 @@ public class AddressController {
     public ResponseEntity<Address> createAddress(@PathVariable Long userId, @RequestBody Address address) {
         Optional<User> userOpt = userService.findById(userId);
         if (userOpt.isEmpty()) {
+            log.warn("Log_ID: {}, User Not Found : {}, message: {}","AddressController404",userId,"Suspicious_User");
             return ResponseEntity.notFound().build();
         }
+        log.info("Log_ID: {}, User Found : {}, message: {}","AddressController200",userId,"Trusted_User");
         return ResponseEntity.ok(addressService.createAddress(userOpt.get(), address));
     }
 

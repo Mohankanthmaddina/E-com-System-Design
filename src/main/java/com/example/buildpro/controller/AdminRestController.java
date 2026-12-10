@@ -21,11 +21,14 @@ import java.util.Map;
 @RequestMapping("/admin")
 public class AdminRestController {
 
-    @Autowired
-    private AdminService adminService;
+    private final AdminService adminService;
 
-    @Autowired
-    private ProductService productService;
+    private final ProductService productService;
+
+    public AdminRestController(AdminService adminService, ProductService productService) {
+        this.adminService = adminService;
+        this.productService = productService;
+    }
 
     // --- DASHBOARD ---
     @GetMapping("/stats")

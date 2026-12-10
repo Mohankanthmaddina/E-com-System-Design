@@ -14,8 +14,11 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
+//import loggers
+import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
+@Slf4j
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -37,7 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtil.extractUsername(token);
             } catch (Exception e) {
-                System.out.println("Invalid or expired JWT token: " + e.getMessage());
+                log.info("Invalid or expired JWT cookie: {}", e.getMessage());
             }
         } else if (request.getCookies() != null) {
             for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
@@ -46,7 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     try {
                         username = jwtUtil.extractUsername(token);
                     } catch (Exception e) {
-                        System.out.println("Invalid or expired JWT cookie: " + e.getMessage());
+                        log.info("Invalid or expired JWT cookie: {}", e.getMessage());
                     }
                     break;
                 }
