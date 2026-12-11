@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/analytics")
 public class AnalyticsRestController {
@@ -37,22 +39,28 @@ public class AnalyticsRestController {
             Principal principal,
             @RequestParam(required = false) Long userId) {
         User user = resolveUser(principal, userId);
-
+        log.info("Message : {}, Log_id : {}","Calling API /feed ****************","FeedStatus0001");
         boolean isNewUser = analyticsService.isNewOrInactiveUser(user);
-        Optional<UserCategoryPreference> prefOpt = analyticsService.getUserCategoryPreference(user);
-        List<Product> products = analyticsService.getUserProductFeed(user);
-        List<ProductTrendingAnalytics> trending = analyticsService.getTopTrendingAnalytics();
+        log.info("Message : {}, Log_id : {}, User_Id : {}, isNewUser : {}","User Varified ","FeedStatus0002",userId,isNewUser);
 
+        Optional<UserCategoryPreference> prefOpt = analyticsService.getUserCategoryPreference(user);
+        log.info("Message : {}, Log_id : {}, preferred Category : {}","Called UserCategory Preference","FeedStatus0003",prefOpt);
+        List<Product> products = analyticsService.getUserProductFeed(user);
+        log.info("Message : {},Log_id : {}, List of Products : {}","Products Loaded with User Preference","FeedStatus0004",products);
+        List<ProductTrendingAnalytics> trending = analyticsService.getTopTrendingAnalytics();
+        log.info("message : {}, Log_id : {}, Trending : {}","Loading Trending Items", "FeedStatus0005",trending);
         List<com.example.buildpro.dto.ProductDTO> productDTOs = products.stream()
                 .map(this::convertToDTO)
                 .collect(java.util.stream.Collectors.toList());
 
         Map<String, Object> response = new HashMap<>();
+
         response.put("isNewUser", isNewUser);
         response.put("feedType", isNewUser ? "TRENDING_PRODUCTS" : "PERSONALIZED_PREFERENCE");
         response.put("preferredCategory", prefOpt.map(UserCategoryPreference::getCategoryName).orElse(null));
         response.put("products", productDTOs);
         response.put("trendingProducts", trending);
+        log.info("Message :  {}, Log_id : {}, response : {}","Sending Response to Frontend","FeedStatus0006",response);
 
         return ResponseEntity.ok(response);
     }
@@ -69,6 +77,7 @@ public class AnalyticsRestController {
         dto.setSpecifications(product.getSpecifications());
         dto.setCategoryName(product.getCategory() != null ? product.getCategory().getName() : "No Category");
         dto.setCategoryId(product.getCategory() != null ? product.getCategory().getId() : null);
+        log.info("message : {}, Log_id : {}, Dto_Converted : {}","Product to ProductDTO","FeedStatus0007",dto);
         return dto;
     }
 
@@ -80,7 +89,9 @@ public class AnalyticsRestController {
             Principal principal,
             @RequestParam(required = false) Long userId) {
         User user = resolveUser(principal, userId);
+        log.info("Message : {}, Log_id : {}","Calling AnalyticsService","Category0001");
         List<Category> categories = analyticsService.getCategoryFeed(user);
+        log.info("Message : {}, Log_id : {}, Category : {}", "Category AnalyticsService", "Category0002",categories);
         return ResponseEntity.ok(categories);
     }
 
@@ -92,11 +103,14 @@ public class AnalyticsRestController {
             Principal principal,
             @RequestParam(required = false) Long userId) {
         User user = resolveUser(principal, userId);
+
         if (user == null) {
+            log.info("Message : {}, Log_id : {}, CurrentUser : {}","Current User Preference","UserPreference0001",user);
             return ResponseEntity.ok(Map.of("isLoggedIn", false, "message", "Guest user - no preferences recorded."));
         }
 
         Optional<UserCategoryPreference> pref = analyticsService.getUserCategoryPreference(user);
+        log.info("Message : {}, Log_id : {}, Preference isEmpty: {}","Current User Preference","UserPreference0002",pref.isEmpty());
         if (pref.isEmpty()) {
             return ResponseEntity.ok(Map.of(
                 "isLoggedIn", true,

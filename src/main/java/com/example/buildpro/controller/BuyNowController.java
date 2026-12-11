@@ -30,6 +30,10 @@ import com.example.buildpro.service.ProductService;
 import com.example.buildpro.service.UserService;
 import com.razorpay.RazorpayClient;
 
+import lombok.extern.slf4j.Slf4j;
+
+
+@Slf4j
 @Controller
 @RequestMapping("/buynow")
 public class BuyNowController {
@@ -69,21 +73,23 @@ public class BuyNowController {
             @RequestParam(defaultValue = "1") Integer quantity,
             Model model) {
 
-        /*System.out.println("=== BUY NOW CHECKOUT PAGE ===");
-        System.out.println("Product ID: " + productId);
-        System.out.println("User ID: " + userId);
-        System.out.println("Quantity: " + quantity);*/
+            log.info("Message : {}, Log_id : {}", "=== BUY NOW CHECKOUT PAGE ===", "BuyNowCheckout0016");
+            log.info("Message : {} | Product_id : {}, Log_id : {}", "Buy Now Checkout Product ID", productId, "BuyNowCheckout0017");
+            log.info("Message : {} | User_id : {}, Log_id : {}", "Buy Now Checkout User ID", userId, "BuyNowCheckout0018");
+            log.info("Message : {} | Quantity : {}, Log_id : {}", "Buy Now Checkout Quantity", quantity, "BuyNowCheckout0019");
 
         try {
             // Verify user
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {}, Log_id : {}", "User attempted to access checkout without logging in", "BuyNowCheckout0020");
                 return "redirect:/login?error=Please login first";
             }
 
             // Verify product
             Optional<Product> productOpt = productService.getProductById(productId);
             if (productOpt.isEmpty()) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Product not found", productId, "BuyNowCheckout0021");
                 return "redirect:/products/view?error=Product not found";
             }
 
@@ -92,6 +98,7 @@ public class BuyNowController {
 
             // Check stock
             if (product.getStockQuantity() < quantity) {
+                log.warn("Message : {} | Product_id : {} | Quantity : {}, Log_id : {}", "Insufficient stock available", productId, quantity, "BuyNowCheckout0022");
                 return "redirect:/products/view/" + productId + "?error=Insufficient stock";
             }
 
@@ -116,12 +123,11 @@ public class BuyNowController {
             model.addAttribute("userId", user.getId());
             model.addAttribute("productId", productId);
 
-            //System.out.println("✅ Buy Now checkout page loaded successfully");
+            log.info("Message : {}, Log_id : {}", "Buy Now checkout page loaded successfully", "BuyNowCheckout0023");
             return "buy-now-checkout";
 
         } catch (Exception e) {
-            //System.err.println("❌ Error loading Buy Now checkout: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Message : {}, Log_id : {}", "Error loading checkout", "BuyNowCheckout0024");
             return "redirect:/products/view?error=Error loading checkout";
         }
     }
@@ -142,12 +148,14 @@ public class BuyNowController {
             // Verify user
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {} | User_id : {}, Log_id : {}", "User not found", userId, "BuyNowCheckout0025");
                 return "redirect:/login?error=User not found";
             }
 
             // Verify product
             Optional<Product> productOpt = productService.getProductById(productId);
             if (productOpt.isEmpty()) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Product not found", productId, "BuyNowCheckout0026");
                 return "redirect:/products/view?error=Product not found";
             }
 
@@ -156,6 +164,9 @@ public class BuyNowController {
 
             // Check stock
             if (product.getStockQuantity() < quantity) {
+                log.warn("Message : {} | Product_id : {} | Available_stock : {} | Requested_quantity : {}, Log_id : {}",
+                        "Insufficient stock for Buy Now checkout",
+                        productId, product.getStockQuantity(), quantity, "BuyNowCheckout0027");
                 return "redirect:/buynow/checkout?productId=" + productId + "&userId=" + userId + "&quantity="
                         + quantity + "&error=Insufficient stock";
             }
@@ -168,6 +179,7 @@ public class BuyNowController {
                     .orElse(null);
 
             if (selectedAddress == null) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Delivery address not selected", productId, "BuyNowCheckout0028");
                 return "redirect:/buynow/checkout?productId=" + productId + "&userId=" + userId + "&quantity="
                         + quantity + "&error=Please select a delivery address";
             }
@@ -221,12 +233,12 @@ public class BuyNowController {
             model.addAttribute("total", total);
             model.addAttribute("paymentMethod", paymentMethod.toUpperCase());
 
-            //System.out.println("✅ Buy Now order created successfully - Order ID: " + savedOrder.getId());
+            log.info("Message : {} | Order_id : {}, Log_id : {}", "Buy Now order created successfully", savedOrder.getId(), "BuyNowCheckout0029");
             return "payment-success";
 
         } catch (Exception e) {
-            /*System.err.println("❌ Error processing Buy Now: " + e.getMessage());
-            e.printStackTrace();*/
+            log.error("Message : {} | Product_id : {} | User_id : {}, Log_id : {}",
+                    "Error processing Buy Now order: " + e.getMessage(), productId, userId, "BuyNowCheckout0030", e);
             return "redirect:/buynow/checkout?productId=" + productId + "&userId=" + userId + "&quantity=" + quantity
                     + "&error=Error processing order";
         }
@@ -250,13 +262,13 @@ public class BuyNowController {
             @RequestParam String postalCode,
             @RequestParam(defaultValue = "India") String country) {
 
-        /*System.out.println("=== ADDING ADDRESS FOR BUY NOW ===");
-        System.out.println("User ID: " + userId);*/
-
+        log.info("Message : {}, Log_id : {}", "=== ADDING ADDRESS FOR BUY NOW ===", "BuyNowCheckout0031");
+        log.info("Message : {} | User_id : {}, Log_id : {}", "Adding address for Buy Now", userId, "BuyNowCheckout0032");
         try {
             // Verify user
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {} | User_id : {}, Log_id : {}", "User not found while adding address for Buy Now", userId, "BuyNowCheckout0033");
                 return "redirect:/login?error=User not found";
             }
 
@@ -277,7 +289,7 @@ public class BuyNowController {
             // Save address
             addressService.createAddress(user, address);
 
-            //System.out.println("✅ Address added successfully");
+            log.info("Message : {} | User_id : {} | Product_id : {}, Log_id : {}", "✅ Address added successfully for Buy Now checkout", userId, productId, "BuyNowCheckout0034");
 
             // Redirect back to Buy Now checkout
             return "redirect:/buynow/checkout?productId=" + productId
@@ -286,8 +298,8 @@ public class BuyNowController {
                     + "&success=Address added successfully";
 
         } catch (Exception e) {
-            System.err.println("❌ Error adding address: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Message : {} | User_id : {} | Product_id : {}, Log_id : {}",
+                    "Error adding address: " + e.getMessage(), userId, productId, "BuyNowCheckout0035", e);
             return "redirect:/buynow/checkout?productId=" + productId
                     + "&userId=" + userId
                     + "&quantity=" + quantity
@@ -301,11 +313,12 @@ public class BuyNowController {
      */
     @GetMapping("/invoice/{orderId}")
     public String generateInvoice(@PathVariable Long orderId, Model model) {
-        //System.out.println("=== GENERATING INVOICE FOR ORDER: " + orderId + " ===");
+        log.info("Message : {} | Order_id : {}, Log_id : {}", "=== GENERATING INVOICE FOR ORDER ===", orderId, "BuyNowCheckout0036");
 
         try {
             // Get order details
             Optional<Order> orderOpt = orderRepository.findById(orderId);
+            log.warn("Message : {} | Order_id : {}, Log_id : {}", "Order not found", orderId, "BuyNowCheckout0037");
             if (orderOpt.isEmpty()) {
                 return "redirect:/products/view?error=Order not found";
             }
@@ -323,12 +336,11 @@ public class BuyNowController {
             model.addAttribute("paymentMethod", order.getPaymentMethod());
             model.addAttribute("status", order.getStatus());
 
-            //System.out.println("✅ Invoice generated successfully");
+            log.info("Message : {}, Log_id : {}", "Invoice generated successfully", "BuyNowCheckout0038");
             return "invoice";
 
         } catch (Exception e) {
-            //System.err.println("❌ Error generating invoice: " + e.getMessage());
-            //e.printStackTrace();
+            log.error("Message : {}, Log_id : {}", "Error generating invoice: " + e.getMessage(), "BuyNowCheckout0039", e);
             return "redirect:/products/view?error=Error generating invoice";
         }
     }
@@ -342,6 +354,7 @@ public class BuyNowController {
         try {
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {} | User_id : {}, Log_id : {}", "User not found", userId, "BuyNowCheckout0040");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "User not found");
@@ -350,6 +363,7 @@ public class BuyNowController {
 
             Optional<Product> productOpt = productService.getProductById(productId);
             if (productOpt.isEmpty()) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Product not found", productId, "BuyNowCheckout0041");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Product not found");
@@ -360,6 +374,9 @@ public class BuyNowController {
 
             // Check stock
             if (product.getStockQuantity() < quantity) {
+                log.warn("Message : {} | Product_id : {} | Available_stock : {} | Requested_quantity : {}, Log_id : {}",
+                        "Insufficient stock", productId, product.getStockQuantity(), quantity, "BuyNowCheckout0042");
+
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Insufficient stock");
@@ -390,6 +407,7 @@ public class BuyNowController {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Message : {}, Log_id : {}", "Failed to create Razorpay order: " + e.getMessage(), "BuyNowCheckout0043", e);
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", "Failed to create Razorpay order: " + e.getMessage());
@@ -409,10 +427,15 @@ public class BuyNowController {
             @RequestParam String razorpaySignature) {
 
         try {
+            log.info("Message : {} | Product_id : {} | User_id : {} | Address_id : {} | Quantity : {}, Log_id : {}",
+                    "Processing Buy Now online payment", productId, userId, addressId, quantity, "BuyNowCheckout0044");
+
             // Verify signature
             boolean isValid = paymentService.verifyRazorpaySignature(razorpayOrderId, razorpayPaymentId,
                     razorpaySignature, razorpayKeySecret);
             if (!isValid) {
+                log.warn("Message : {} | Razorpay_order_id : {}, Log_id : {}",
+                        "Payment signature verification failed", razorpayOrderId, "BuyNowCheckout0045");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Payment signature verification failed");
@@ -421,6 +444,7 @@ public class BuyNowController {
 
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {} | User_id : {}, Log_id : {}", "User not found during online payment processing", userId, "BuyNowCheckout0046");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "User not found");
@@ -429,6 +453,7 @@ public class BuyNowController {
 
             Optional<Product> productOpt = productService.getProductById(productId);
             if (productOpt.isEmpty()) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Product not found during online payment processing", productId, "BuyNowCheckout0047");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Product not found");
@@ -445,6 +470,9 @@ public class BuyNowController {
                     .orElse(null);
 
             if (selectedAddress == null) {
+                log.warn("Message : {} | User_id : {} | Address_id : {}, Log_id : {}",
+                        "Delivery address not found during online payment processing", userId, addressId, "BuyNowCheckout0048");
+
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Address not found");
@@ -496,6 +524,8 @@ public class BuyNowController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            log.error("Message : {} | Product_id : {} | User_id : {}, Log_id : {}",
+                    "Payment failed: " + e.getMessage(), productId, userId, "BuyNowCheckout0049", e);
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", "Payment failed: " + e.getMessage());
@@ -511,16 +541,17 @@ public class BuyNowController {
             @RequestParam Long addressId,
             @RequestParam(defaultValue = "1") Integer quantity) {
 
-       /* System.out.println("=== PROCESSING BUY NOW COD ORDER (REST) ===");
-        System.out.println("Product ID: " + productId);
-        System.out.println("User ID: " + userId);
-        System.out.println("Address ID: " + addressId);
-        System.out.println("Quantity: " + quantity);*/
+        log.info("Message : {}, Log_id : {}", "=== PROCESSING BUY NOW COD ORDER (REST) ===", "BuyNowCheckout0050");
+        log.info("Message : {} | Product_id : {}, Log_id : {}", "Processing Buy Now COD order", productId, "BuyNowCheckout0051");
+        log.info("Message : {} | User_id : {}, Log_id : {}", "Processing Buy Now COD order", userId, "BuyNowCheckout0052");
+        log.info("Message : {} | Address_id : {}, Log_id : {}", "Processing Buy Now COD order", addressId, "BuyNowCheckout0053");
+        log.info("Message : {} | Quantity : {}, Log_id : {}", "Processing Buy Now COD order", quantity, "BuyNowCheckout0054");
 
         try {
             // Verify user
             Optional<User> userOpt = userService.findById(userId);
             if (userOpt.isEmpty()) {
+                log.warn("Message : {} | User_id : {}, Log_id : {}", "User not found during Buy Now COD order processing", userId, "BuyNowCheckout0055");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "User not found");
@@ -530,6 +561,7 @@ public class BuyNowController {
             // Verify product
             Optional<Product> productOpt = productService.getProductById(productId);
             if (productOpt.isEmpty()) {
+                log.warn("Message : {} | Product_id : {}, Log_id : {}", "Product not found during Buy Now COD order processing", productId, "BuyNowCheckout0056");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Product not found");
@@ -541,6 +573,9 @@ public class BuyNowController {
 
             // Check stock
             if (product.getStockQuantity() < quantity) {
+                log.warn("Message : {} | Product_id : {} | Available_stock : {} | Requested_quantity : {}, Log_id : {}",
+                        "Insufficient stock during Buy Now COD order processing",
+                        productId, product.getStockQuantity(), quantity, "BuyNowCheckout0057");
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Insufficient stock");
@@ -555,6 +590,9 @@ public class BuyNowController {
                     .orElse(null);
 
             if (selectedAddress == null) {
+                log.warn("Message : {} | User_id : {} | Address_id : {}, Log_id : {}",
+                        "Address not found during Buy Now COD order processing", userId, addressId, "BuyNowCheckout0058");
+
                 Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "Address not found");
@@ -607,8 +645,8 @@ public class BuyNowController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            //System.err.println("❌ Error processing Buy Now COD (REST): " + e.getMessage());
-            //e.printStackTrace();
+            log.error("Message : {} | Product_id : {} | User_id : {}, Log_id : {}",
+                    "Error processing Buy Now COD order: " + e.getMessage(), productId, userId, "BuyNowCheckout0059", e);
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", "Error processing order: " + e.getMessage());
