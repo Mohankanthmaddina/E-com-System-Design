@@ -2,18 +2,39 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// Replace this with your actual e-commerce backend URL (no trailing slash)
+const BACKEND_URL = 'https://buildersmartenterprices.in'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/api': {
-        target: 'https://buildersmartenterprices.in',
+      '^/api/(auth|chat|location|profile)(/|\\?|$)': {
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
+      },
+      '/api': {
+        target: BACKEND_URL,
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+      '/admin': {
+        target: BACKEND_URL,
+        changeOrigin: true,
+        secure: true,
+        bypass: (req) => {
+          if (req.headers.accept?.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/login': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -21,8 +42,9 @@ export default defineConfig({
         }
       },
       '/register': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -30,8 +52,9 @@ export default defineConfig({
         }
       },
       '/registration-verification': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -39,8 +62,9 @@ export default defineConfig({
         }
       },
       '/forgot-password': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -48,8 +72,9 @@ export default defineConfig({
         }
       },
       '/reset-password': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -57,13 +82,15 @@ export default defineConfig({
         }
       },
       '/resend-otp-submit': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
       },
       // Data-only endpoints that conflict with frontend routes
       '/cart': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -71,8 +98,9 @@ export default defineConfig({
         }
       },
       '/products': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -80,8 +108,9 @@ export default defineConfig({
         }
       },
       '/categories': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -89,8 +118,9 @@ export default defineConfig({
         }
       },
       '/orders': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -98,16 +128,19 @@ export default defineConfig({
         }
       },
       '/user': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
       },
       '/addresses': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
       },
       '/payment': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
         bypass: (req) => {
           if (req.headers.accept?.includes('text/html')) {
             return '/index.html';
@@ -115,8 +148,9 @@ export default defineConfig({
         }
       },
       '/buynow': {
-        target: 'https://buildersmartenterprices.in',
+        target: BACKEND_URL,
         changeOrigin: true,
+        secure: true,
       }
     }
   }
