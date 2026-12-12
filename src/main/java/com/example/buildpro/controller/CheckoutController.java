@@ -18,14 +18,15 @@ import com.example.buildpro.service.AddressService;
 import com.example.buildpro.service.CartService;
 import com.example.buildpro.service.UserService;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Controller
 @RequestMapping("/checkout")
 public class CheckoutController {
 
     private final CartService cartService;
-
     private final UserService userService;
-
     private final AddressService addressService;
 
     public CheckoutController(CartService cartService, UserService userService, AddressService addressService) {
@@ -36,11 +37,11 @@ public class CheckoutController {
 
     @GetMapping
     public String checkoutPage(@RequestParam Long userId, Model model) {
-        //System.out.println("Debug - CheckoutController received userId: " + userId);
-        Optional<User> userOpt = userService.findById(userId);
+        log.info("Message : {}, Log_id : {}, Error Code : {}", "Accessing checkout page for userId: " + userId, "CHK_GET_001", "NONE");
 
+        Optional<User> userOpt = userService.findById(userId);
         if (userOpt.isEmpty()) {
-            //System.out.println("Debug - User not found for userId: " + userId);
+            log.warn("Message : {}, Log_id : {}, Error Code : {}", "User not found for checkout userId: " + userId, "CHK_GET_002", "ERR_USER_NOT_FOUND");
             return "redirect:/login";
         }
 
@@ -48,13 +49,12 @@ public class CheckoutController {
         Cart cart = cartService.getCartByUser(user);
 
         if (cart == null || cart.getCartItems().isEmpty()) {
+            log.warn("Message : {}, Log_id : {}, Error Code : {}", "Cart is empty or null for userId: " + userId, "CHK_GET_003", "ERR_EMPTY_CART");
             return "redirect:/cart/view?userId=" + user.getId();
         }
 
-        // Get user addresses
         List<Address> addresses = addressService.getUserAddresses(user);
 
-        // Calculate totals
         double subtotal = cart.getCartItems().stream()
                 .mapToDouble(item -> item.getQuantity() * item.getProduct().getPrice())
                 .sum();
@@ -71,61 +71,48 @@ public class CheckoutController {
         model.addAttribute("total", total);
         model.addAttribute("userId", user.getId());
 
-        /*System.out.println("Debug - Added userId to model: " + user.getId());
-        System.out.println("Debug - User details - ID: " + user.getId() + ", Email: " + user.getEmail());
-        System.out.println("Debug - Model attributes count: " + model.asMap().size());
-        System.out.println("Debug - All model attributes: " + model.asMap().keySet());*/
-
+        log.info("Message : {}, Log_id : {}, Error Code : {}", "Checkout page loaded successfully for userId: " + userId + " with total: " + total, "CHK_GET_004", "NONE");
         return "checkout";
     }
 
     @PostMapping("/address")
     public String addAddress(@ModelAttribute Address address, @RequestParam Long userId) {
-        Optional<User> userOpt = userService.findById(userId);
+        log.info("Message : {}, Log_id : {}, Error Code : {}", "Adding new address during checkout for userId: " + userId, "CHK_POST_001", "NONE");
 
+        Optional<User> userOpt = userService.findById(userId);
         if (userOpt.isEmpty()) {
+            log.warn("Message : {}, Log_id : {}, Error Code : {}", "User not found while adding address for userId: " + userId, "CHK_POST_002", "ERR_USER_NOT_FOUND");
             return "redirect:/login";
         }
 
-        User user = userOpt.get();
-        addressService.createAddress(user, address);
-
-        return "redirect:/checkout?userId=" + userId + "&success=Address added successfully";
+        try {
+            User user = userOpt.get();
+            addressService.createAddress(user, address);
+            log.info("Message : {}, Log_id : {}, Error Code : {}", "Address added successfully for userId: " + userId, "CHK_POST_003", "NONE");
+            return "redirect:/checkout?userId=" + userId + "&success=Address added successfully";
+        } catch (Exception e) {
+            log.error("Message : {}, Log_id : {}, Error Code : {}", "Failed to create address for userId: " + userId + " - " + e.getMessage(), "CHK_POST_004", "ERR_ADDRESS_CREATE");
+            throw e;
+        }
     }
 
     @GetMapping("/proceed-to-payment")
     public String proceedToPayment(@RequestParam Long addressId, @RequestParam Long userId) {
-        /*System.out.println("Debug - proceedToPayment called with addressId: " + addressId + ", userId: " + userId);
-        System.out.println("Debug - userId type: " + (userId != null ? userId.getClass().getSimpleName() : "null"));
-*/
+        log.info("Message : {}, Log_id : {}, Error Code : {}", "Proceeding to payment with addressId: " + addressId + " for userId: " + userId, "CHK_PAY_001", "NONE");
+
         if (userId == null) {
-            //System.out.println("Debug - userId is null!");
+            log.warn("Message : {}, Log_id : {}, Error Code : {}", "Proceed to payment failed due to null userId", "CHK_PAY_002", "ERR_INVALID_INPUT");
             return "redirect:/login?error=User ID is required";
         }
 
         Optional<User> userOpt = userService.findById(userId);
-        //System.out.println("Debug - UserService.findById result: " + (userOpt.isPresent() ? "FOUND" : "NOT FOUND"));
-
         if (userOpt.isEmpty()) {
-            /*System.out.println("Debug - User not found for proceedToPayment, userId: " + userId);
-            // Let's try to find all users to see what's in the database
-            System.out.println("Debug - Checking if any users exist in database...");*/
-            try {
-                // This will help us see what users exist
-                //System.out.println("Debug - Total users in database: " + userService.findAll().size());
-                userService.findAll().forEach(
-                        u -> System.out.println("Debug - Available user: ID=" + u.getId() + ", Email=" + u.getEmail()));
-            } catch (Exception e) {
-                //System.out.println("Debug - Error checking users: " + e.getMessage());
-            }
+            log.warn("Message : {}, Log_id : {}, Error Code : {}", "User not found during proceedToPayment for userId: " + userId, "CHK_PAY_003", "ERR_USER_NOT_FOUND");
             return "redirect:/login?error=User not found with ID: " + userId;
         }
 
         User user = userOpt.get();
-        /*System.out.println(
-                "Debug - Found user: ID=" + user.getId() + ", Email=" + user.getEmail() + ", Name=" + user.getName());
-        System.out.println("Debug - Redirecting to payment with addressId: " + addressId + ", userId: " + userId);*/
-        // Store selected address in session or pass to payment
+        log.info("Message : {}, Log_id : {}, Error Code : {}", "Redirecting userId: " + user.getId() + " to payment checkout with addressId: " + addressId, "CHK_PAY_004", "NONE");
         return "redirect:/payment/checkout?addressId=" + addressId + "&userId=" + userId;
     }
 }
