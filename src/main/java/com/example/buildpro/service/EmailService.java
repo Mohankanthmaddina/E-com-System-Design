@@ -1,17 +1,22 @@
 package com.example.buildpro.service;
 
 import com.example.buildpro.model.OTP;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class EmailService {
 
-    @Autowired
-    private JavaMailSender mailSender;
+    private final JavaMailSender mailSender;
+
+    public EmailService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
 
     @Async("emailTaskExecutor")
     public void sendOTPEmail(String toEmail, String otpCode, OTP.Purpose purpose) {
@@ -22,12 +27,9 @@ public class EmailService {
             message.setText(getEmailContent(otpCode, purpose));
             message.setFrom("mohankanthmaddina1784@gmail.com");
             mailSender.send(message);
-            System.out.println("Email sent to " + toEmail);
+            log.info("Log_ID: {}, Email : {}, message: {}", "EmailService200", toEmail, "OTP_Email_Sent_Purpose_" + purpose);
         } catch (Exception e) {
-            System.err.println("Failed to send email to " + toEmail + " due to SMTP/Authentication error: " + e.getMessage());
-            System.out.println("\n==================================================");
-            System.out.println("DEVELOPER OTP FALLBACK: OTP for " + toEmail + " is: " + otpCode);
-            System.out.println("==================================================\n");
+            log.error("Log_ID: {}, Email : {}, message: {}", "EmailService500", toEmail, "OTP_Email_Send_Failed_" + e.getMessage(), e);
         }
     }
 
@@ -64,10 +66,9 @@ public class EmailService {
             message.setText(body);
             message.setFrom("mohankanthmaddina1784@gmail.com");
             mailSender.send(message);
-            System.out.println("Email sent to " + toEmail + " with subject: " + subject);
+            log.info("Log_ID: {}, Email : {}, message: {}", "EmailService200", toEmail, "Email_Sent_Subject_" + subject);
         } catch (Exception e) {
-            System.err.println("Error sending email to " + toEmail + ": " + e.getMessage());
-            e.printStackTrace();
+            log.error("Log_ID: {}, Email : {}, message: {}", "EmailService500", toEmail, "Email_Send_Failed_" + e.getMessage(), e);
         }
     }
 }

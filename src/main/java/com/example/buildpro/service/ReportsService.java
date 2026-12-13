@@ -3,6 +3,7 @@ package com.example.buildpro.service;
 import com.example.buildpro.model.*;
 import com.example.buildpro.repository.*;
 import com.example.buildpro.dto.SalesSummaryReport;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -11,53 +12,46 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class ReportsService {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private OrderItemRepository orderItemRepository;
+    private final OrderItemRepository orderItemRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+
+    public ReportsService(OrderRepository orderRepository, OrderItemRepository orderItemRepository, ProductRepository productRepository, CategoryRepository categoryRepository, UserRepository userRepository) {
+        this.orderRepository = orderRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
+    }
 
     // Get most buying categories (by quantity sold)
     public List<com.example.buildpro.dto.CategorySalesReport> getMostBuyingCategories() {
-        return orderItemRepository.findTopSellingCategories(org.springframework.data.domain.PageRequest.of(0, 10));
+        List<com.example.buildpro.dto.CategorySalesReport> report = orderItemRepository.findTopSellingCategories(org.springframework.data.domain.PageRequest.of(0, 10));
+        log.info("Log_ID: {}, Categories : {}, message: {}", "ReportsService200", report.size(), "Most_Buying_Categories_Retrieved");
+        return report;
     }
 
     // Get most trending items (by recent orders)
     public List<com.example.buildpro.dto.TrendingItemReport> getMostTrendingItems() {
         LocalDateTime thirtyDaysAgo = LocalDateTime.now().minus(30, ChronoUnit.DAYS);
-        return orderItemRepository.findTrendingItems(thirtyDaysAgo,
+        List<com.example.buildpro.dto.TrendingItemReport> report = orderItemRepository.findTrendingItems(thirtyDaysAgo,
                 org.springframework.data.domain.PageRequest.of(0, 10));
+        log.info("Log_ID: {}, Items : {}, message: {}", "ReportsService200", report.size(), "Most_Trending_Items_Retrieved");
+        return report;
     }
 
     // Get sales summary
     public SalesSummaryReport getSalesSummary() {
-        // Keeping this as is for now, as it requires multiple counts and potential
-        // optimizations beyond simple group by
-        // Could be optimized with a single "Stats" object query if needed, but the
-        // current count() calls are efficient enough compared to findAll().
-        // The only inefficiency is loading all orders for totalRevenue.
-        // Let's improve totalRevenue to use sum query.
-
-        // Actually, let's just stick to the existing logic but optimized where possible
-        // or acceptable.
-        // The previous implementation loaded allOrders then filtered.
-        // I will just cleanup the previous full scan if possible.
-
-        // For now, I'll basically keep the logic simple to avoid breaking.
-        // Ideally should add countByStatus and sumAmountByStatus to repo.
-
         List<Order> allOrders = orderRepository.findAll();
         List<Order> completedOrders = allOrders.stream()
                 .filter(order -> order.getStatus() == Order.OrderStatus.DELIVERED)
@@ -73,6 +67,7 @@ public class ReportsService {
 
         double averageOrderValue = completedOrders.size() > 0 ? totalRevenueVal / completedOrders.size() : 0;
 
+        log.info("Log_ID: {}, TotalOrders : {}, message: {}", "ReportsService200", allOrders.size(), "Sales_Summary_Generated_Revenue_" + totalRevenueVal);
         return new com.example.buildpro.dto.SalesSummaryReport(
                 totalRevenueVal,
                 (int) allOrders.size(),
@@ -101,6 +96,7 @@ public class ReportsService {
         for (Map.Entry<String, Double> entry : monthlySalesMap.entrySet()) {
             result.add(new com.example.buildpro.dto.MonthlySalesData(entry.getKey(), entry.getValue()));
         }
+        log.info("Log_ID: {}, Months : {}, message: {}", "ReportsService200", result.size(), "Monthly_Sales_Data_Generated");
         return result;
     }
 

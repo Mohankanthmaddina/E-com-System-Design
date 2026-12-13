@@ -5,6 +5,7 @@ import com.example.buildpro.dto.ProductDTO;
 import com.example.buildpro.model.Category;
 import com.example.buildpro.repository.ProductRepository;
 import com.example.buildpro.repository.CategoryRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,8 @@ import java.util.Optional;
 //pagination
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
+@Slf4j
 @Service
 public class ProductService {
 
@@ -24,12 +27,12 @@ public class ProductService {
     private final ProductRepository productRepository;
 
     // @Autowired is optional when there is only one constructor
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
         this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
     }
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
 
     private GeminiSearchService geminiSearchService;
 
@@ -39,15 +42,20 @@ public class ProductService {
     }
 
     public List<Product> getAllProducts() {
-        return productRepository.findAll();
+        List<Product> products = productRepository.findAll();
+        log.info("Log_ID: {}, Count : {}, message: {}", "ProductService200", products.size(), "All_Products_Retrieved");
+        return products;
     }
+
     public Page<Product> getAllProducts(Pageable pageable) {
-        return productRepository.findAll(pageable);
+        Page<Product> page = productRepository.findAll(pageable);
+        log.info("Log_ID: {}, Page : {}, message: {}", "ProductService200", pageable.getPageNumber(), "Paged_Products_Retrieved_Count_" + page.getNumberOfElements());
+        return page;
     }
 
     // New method: convert Product → ProductDTO
     public Page<ProductDTO> getAllProductsDTO(Pageable pageable) {
-        return productRepository.findAll(pageable).map(product -> {
+        Page<ProductDTO> page = productRepository.findAll(pageable).map(product -> {
             ProductDTO dto = new ProductDTO();
             dto.setId(product.getId());
             dto.setName(product.getName());
@@ -61,24 +69,40 @@ public class ProductService {
             dto.setCategoryId(product.getCategory() != null ? product.getCategory().getId() : null);
             return dto;
         });
+        log.info("Log_ID: {}, Page : {}, message: {}", "ProductService200", pageable.getPageNumber(), "Paged_Product_DTOs_Retrieved_Count_" + page.getNumberOfElements());
+        return page;
     }
 
     public Optional<Product> getProductById(Long id) {
-        return productRepository.findById(id);
+        Optional<Product> productOpt = productRepository.findById(id);
+        if (productOpt.isEmpty()) {
+            log.warn("Log_ID: {}, Product : {}, message: {}", "ProductService404", id, "Product_Not_Found");
+        } else {
+            log.info("Log_ID: {}, Product : {}, message: {}", "ProductService200", id, "Product_Retrieved");
+        }
+        return productOpt;
     }
 
     public List<Product> getProductsByCategory(String categoryName) {
-        return productRepository.findByCategoryName(categoryName);
+        List<Product> products = productRepository.findByCategoryName(categoryName);
+        log.info("Log_ID: {}, Category : {}, message: {}", "ProductService200", categoryName, "Products_By_Category_Retrieved_Count_" + products.size());
+        return products;
     }
 
     public List<Product> getProductsByBrand(String brand) {
-        return productRepository.findByBrand(brand);
+        List<Product> products = productRepository.findByBrand(brand);
+        log.info("Log_ID: {}, Brand : {}, message: {}", "ProductService200", brand, "Products_By_Brand_Retrieved_Count_" + products.size());
+        return products;
     }
+
     public List<ProductDTO> getAllProductsDTO() {
-        return productRepository.findAll().stream()
+        List<ProductDTO> dtos = productRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
+        log.info("Log_ID: {}, Count : {}, message: {}", "ProductService200", dtos.size(), "All_Product_DTOs_Retrieved");
+        return dtos;
     }
+
     private ProductDTO convertToDTO(Product product) {
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
@@ -93,18 +117,19 @@ public class ProductService {
         dto.setCategoryId(product.getCategory() != null ? product.getCategory().getId() : null);
         return dto;
     }
+
     public List<Product> searchProducts(String query) {
         try {
             List<ProductDTO> allProductsDTO = getAllProductsDTO();
             List<Long> rankedIds = geminiSearchService.searchProducts(query, allProductsDTO);
-            
+
             if (rankedIds != null && !rankedIds.isEmpty()) {
                 List<Product> unorderedProducts = productRepository.findAllById(rankedIds);
                 Map<Long, Product> productMap = new HashMap<>();
                 for (Product p : unorderedProducts) {
                     productMap.put(p.getId(), p);
                 }
-                
+
                 List<Product> orderedProducts = new ArrayList<>();
                 for (Long id : rankedIds) {
                     Product p = productMap.get(id);
@@ -112,26 +137,33 @@ public class ProductService {
                         orderedProducts.add(p);
                     }
                 }
+                log.info("Log_ID: {}, Query : {}, message: {}", "ProductService200", query, "Gemini_Search_Completed_Count_" + orderedProducts.size());
                 return orderedProducts;
             } else {
-                System.out.println("Gemini search returned no results, falling back to database search.");
+                log.info("Log_ID: {}, Query : {}, message: {}", "ProductService204", query, "Gemini_Search_Empty_Falling_Back_To_DB");
             }
         } catch (Exception e) {
-            System.err.println("Gemini search failed, falling back to database search. Error: " + e.getMessage());
-            e.printStackTrace();
+            log.warn("Log_ID: {}, Query : {}, message: {}", "ProductService500", query, "Gemini_Search_Failed_Falling_Back_To_DB_" + e.getMessage());
         }
-        
+
         // Fallback to basic DB search across categories, descriptions, name, and brand
-        return productRepository.searchByKeyword(query);
+        List<Product> dbResults = productRepository.searchByKeyword(query);
+        log.info("Log_ID: {}, Query : {}, message: {}", "ProductService200", query, "DB_Fallback_Search_Completed_Count_" + dbResults.size());
+        return dbResults;
     }
 
     public Product createProduct(Product product) {
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        log.info("Log_ID: {}, Product : {}, message: {}", "ProductService201", saved.getId(), "Product_Created_Successfully");
+        return saved;
     }
 
     public Product updateProduct(Long id, Product productDetails) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
+                .orElseThrow(() -> {
+                    log.warn("Log_ID: {}, Product : {}, message: {}", "ProductService404", id, "Product_Not_Found_For_Update");
+                    return new RuntimeException("Product not found with id " + id);
+                });
 
         product.setName(productDetails.getName());
         product.setBrand(productDetails.getBrand());
@@ -144,45 +176,39 @@ public class ProductService {
         // Handle Category update
         if (productDetails.getCategory() != null && productDetails.getCategory().getId() != null) {
             Category category = categoryRepository.findById(productDetails.getCategory().getId())
-                    .orElseThrow(() -> new RuntimeException(
-                            "Category not found with id " + productDetails.getCategory().getId()));
+                    .orElseThrow(() -> {
+                        log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", productDetails.getCategory().getId(), "Category_Not_Found_For_Product_Update");
+                        return new RuntimeException("Category not found with id " + productDetails.getCategory().getId());
+                    });
             product.setCategory(category);
-        } else if (productDetails.getCategory() != null && productDetails.getCategory().getName() != null) {
-            // If only name is provided, try to find by name. If not found, keep existing or
-            // set null.
-            // For now, we'll prioritize ID. If no ID, and a name is provided, we could
-            // search.
-            // For this consolidation, we'll assume category update primarily uses ID.
-            // If the intent is to allow updating category by name, additional logic would
-            // be needed.
-            // For now, if no ID, the category won't be updated via this path.
         }
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        log.info("Log_ID: {}, Product : {}, message: {}", "ProductService200", saved.getId(), "Product_Updated_Successfully");
+        return saved;
     }
 
     public boolean deleteProduct(Long id) {
         if (productRepository.existsById(id)) {
             productRepository.deleteById(id);
+            log.info("Log_ID: {}, Product : {}, message: {}", "ProductService200", id, "Product_Deleted_Successfully");
             return true;
         }
+        log.warn("Log_ID: {}, Product : {}, message: {}", "ProductService404", id, "Product_Not_Found_For_Delete");
         return false;
     }
 
     public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+        List<Category> categories = categoryRepository.findAll();
+        log.info("Log_ID: {}, Count : {}, message: {}", "ProductService200", categories.size(), "All_Categories_Retrieved");
+        return categories;
     }
 
     public Category createCategory(Category category) {
-        return categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
+        log.info("Log_ID: {}, Category : {}, message: {}", "ProductService201", saved.getId(), "Category_Created_Successfully");
+        return saved;
     }
-    /*
-     * public Object saveCategory(Category category) {
-     * // TODO Auto-generated method stub
-     * throw new
-     * UnsupportedOperationException("Unimplemented method 'saveCategory'");
-     * }
-     */
 
     public void saveProduct(ProductDTO dto) {
         Product product = new Product();
@@ -195,43 +221,54 @@ public class ProductService {
         product.setImageUrl(dto.getImageUrl()); // Add imageUrl mapping
 
         Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+                .orElseThrow(() -> {
+                    log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", dto.getCategoryId(), "Category_Not_Found_For_Save_Product");
+                    return new RuntimeException("Category not found");
+                });
         product.setCategory(category);
 
-        productRepository.save(product);
+        Product saved = productRepository.save(product);
+        log.info("Log_ID: {}, Product : {}, message: {}", "ProductService201", saved.getId(), "Product_Saved_From_DTO");
     }
 
     public ProductDTO getProductDTOById(Long id) {
         try {
-            return productRepository.findById(id).map(product -> {
-                ProductDTO dto = new ProductDTO();
-                dto.setId(product.getId());
-                dto.setName(product.getName());
-                dto.setBrand(product.getBrand());
-                dto.setDescription(product.getDescription());
-                dto.setPrice(product.getPrice());
-                dto.setStockQuantity(product.getStockQuantity());
-                dto.setImageUrl(product.getImageUrl());
-                dto.setSpecifications(product.getSpecifications());
+            Optional<Product> productOpt = productRepository.findById(id);
+            if (productOpt.isEmpty()) {
+                log.warn("Log_ID: {}, Product : {}, message: {}", "ProductService404", id, "Product_DTO_Not_Found");
+                return null;
+            }
+            Product product = productOpt.get();
+            ProductDTO dto = new ProductDTO();
+            dto.setId(product.getId());
+            dto.setName(product.getName());
+            dto.setBrand(product.getBrand());
+            dto.setDescription(product.getDescription());
+            dto.setPrice(product.getPrice());
+            dto.setStockQuantity(product.getStockQuantity());
+            dto.setImageUrl(product.getImageUrl());
+            dto.setSpecifications(product.getSpecifications());
 
-                // Handle null category gracefully
-                if (product.getCategory() != null) {
-                    dto.setCategoryName(product.getCategory().getName());
-                    dto.setCategoryId(product.getCategory().getId());
-                }
+            // Handle null category gracefully
+            if (product.getCategory() != null) {
+                dto.setCategoryName(product.getCategory().getName());
+                dto.setCategoryId(product.getCategory().getId());
+            }
 
-                return dto;
-            }).orElse(null);
+            log.info("Log_ID: {}, Product : {}, message: {}", "ProductService200", id, "Product_DTO_Retrieved");
+            return dto;
         } catch (Exception e) {
-            System.err.println("Error getting product by ID " + id + ": " + e.getMessage());
-            e.printStackTrace();
+            log.error("Log_ID: {}, Product : {}, message: {}", "ProductService500", id, "Error_Getting_Product_DTO_" + e.getMessage(), e);
             return null;
         }
     }
 
     public void updateProduct(Long id, ProductDTO dto) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> {
+                    log.warn("Log_ID: {}, Product : {}, message: {}", "ProductService404", id, "Product_Not_Found_For_DTO_Update");
+                    return new RuntimeException("Product not found");
+                });
 
         product.setName(dto.getName());
         product.setBrand(dto.getBrand());
@@ -242,15 +279,25 @@ public class ProductService {
         product.setImageUrl(dto.getImageUrl());
 
         Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+                .orElseThrow(() -> {
+                    log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", dto.getCategoryId(), "Category_Not_Found_For_DTO_Update");
+                    return new RuntimeException("Category not found");
+                });
         product.setCategory(category);
 
         productRepository.save(product);
+        log.info("Log_ID: {}, Product : {}, message: {}", "ProductService200", id, "Product_Updated_From_DTO");
     }
 
     // Category management methods
     public Category getCategoryById(Long id) {
-        return categoryRepository.findById(id).orElse(null);
+        Category category = categoryRepository.findById(id).orElse(null);
+        if (category == null) {
+            log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", id, "Category_Not_Found");
+        } else {
+            log.info("Log_ID: {}, Category : {}, message: {}", "ProductService200", id, "Category_Retrieved");
+        }
+        return category;
     }
 
     public Category updateCategory(Long id, Category categoryDetails) {
@@ -260,16 +307,21 @@ public class ProductService {
             category.setName(categoryDetails.getName());
             category.setDescription(categoryDetails.getDescription());
             category.setImageUrl(categoryDetails.getImageUrl());
-            return categoryRepository.save(category);
+            Category saved = categoryRepository.save(category);
+            log.info("Log_ID: {}, Category : {}, message: {}", "ProductService200", id, "Category_Updated_Successfully");
+            return saved;
         }
+        log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", id, "Category_Not_Found_For_Update");
         return null;
     }
 
     public boolean deleteCategory(Long id) {
         if (categoryRepository.existsById(id)) {
             categoryRepository.deleteById(id);
+            log.info("Log_ID: {}, Category : {}, message: {}", "ProductService200", id, "Category_Deleted_Successfully");
             return true;
         }
+        log.warn("Log_ID: {}, Category : {}, message: {}", "ProductService404", id, "Category_Not_Found_For_Delete");
         return false;
     }
 }

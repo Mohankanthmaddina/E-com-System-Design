@@ -3,6 +3,7 @@ package com.example.buildpro.service;
 import com.example.buildpro.dto.ProductDTO;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class GeminiSearchService {
 
@@ -26,17 +28,21 @@ public class GeminiSearchService {
     @Value("${gemini.api.url}")
     private String geminiApiUrl;
 
-    @Autowired
-    private RestTemplate restTemplate;
+    private final RestTemplate restTemplate;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
+
+    public GeminiSearchService(RestTemplate restTemplate, ObjectMapper objectMapper) {
+        this.restTemplate = restTemplate;
+        this.objectMapper = objectMapper;
+    }
 
     /**
      * Passes the user search query and product catalog to Gemini API and returns an ordered list of matched Product IDs.
      */
     public List<Long> searchProducts(String query, List<ProductDTO> products) throws Exception {
         if (products == null || products.isEmpty()) {
+            log.warn("Log_ID: {}, Query : {}, message: {}", "GeminiSearchService400", query, "Empty_Product_Catalog_For_Search");
             return new ArrayList<>();
         }
 
@@ -80,10 +86,11 @@ public class GeminiSearchService {
         HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
 
         // 4. Make the HTTP call
-        System.out.println("Calling Gemini API for search query: " + query);
+        log.info("Log_ID: {}, Query : {}, message: {}", "GeminiSearchService200", query, "Calling_Gemini_Search_API");
         ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, requestEntity, String.class);
 
         if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            log.error("Log_ID: {}, Status : {}, message: {}", "GeminiSearchService500", response.getStatusCode(), "Gemini_Search_API_Request_Failed");
             throw new RuntimeException("Gemini API request failed with status: " + response.getStatusCode());
         }
 
@@ -98,15 +105,16 @@ public class GeminiSearchService {
                 // aiResponseText should be a JSON array like "[1, 2, 3]"
                 try {
                     List<Long> matchedIds = objectMapper.readValue(aiResponseText, objectMapper.getTypeFactory().constructCollectionType(List.class, Long.class));
-                    System.out.println("Gemini returned matched IDs: " + matchedIds);
+                    log.info("Log_ID: {}, MatchedCount : {}, message: {}", "GeminiSearchService200", matchedIds.size(), "Gemini_Search_Matched_IDs_" + matchedIds);
                     return matchedIds;
                 } catch (Exception e) {
-                    System.err.println("Failed to parse Gemini response text as a JSON list: " + aiResponseText);
+                    log.error("Log_ID: {}, RawResponse : {}, message: {}", "GeminiSearchService500", aiResponseText, "Failed_To_Parse_Gemini_Search_Response", e);
                     throw e; // triggers fallback
                 }
             }
         }
         
+        log.warn("Log_ID: {}, Query : {}, message: {}", "GeminiSearchService204", query, "No_Candidates_Returned_From_Gemini_Search");
         return new ArrayList<>();
     }
 }

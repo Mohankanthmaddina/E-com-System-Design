@@ -3,6 +3,7 @@ package com.example.buildpro.service;
 import com.example.buildpro.model.*;
 import com.example.buildpro.repository.*;
 import com.example.buildpro.event.OrderPlacedEvent;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -11,30 +12,24 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @Transactional
 public class OrderService {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private CartService cartService;
+    private final CartService cartService;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
-    @Autowired
-    private AddressRepository addressRepository;
+    private final AddressRepository addressRepository;
 
-    @Autowired
-    private WalletRepository walletRepository;
+    private final WalletRepository walletRepository;
 
-    @Autowired
-    private WalletTransactionRepository walletTransactionRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
 
-    @Autowired
-    private ApplicationEventPublisher eventPublisher;
+    private final ApplicationEventPublisher eventPublisher;
 
     @org.springframework.beans.factory.annotation.Value("${delivery.charge.base:200.0}")
     private Double baseDeliveryCharge;
@@ -45,14 +40,27 @@ public class OrderService {
     @org.springframework.beans.factory.annotation.Value("${delivery.charge.threshold:5000.0}")
     private Double deliveryChargeThreshold;
 
+    public OrderService(OrderRepository orderRepository, CartService cartService, ProductRepository productRepository, AddressRepository addressRepository, WalletRepository walletRepository, WalletTransactionRepository walletTransactionRepository, ApplicationEventPublisher eventPublisher) {
+        this.orderRepository = orderRepository;
+        this.cartService = cartService;
+        this.productRepository = productRepository;
+        this.addressRepository = addressRepository;
+        this.walletRepository = walletRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
     public Order createOrder(User user, Long addressId) {
+        Long userId = user != null ? user.getId() : null;
         Optional<Address> addressOpt = addressRepository.findByIdAndUser(addressId, user);
         if (addressOpt.isEmpty()) {
+            log.warn("Log_ID: {}, Address : {}, message: {}", "OrderService404", addressId, "Address_Not_Found_For_User_" + userId);
             throw new RuntimeException("Address not found");
         }
 
         Cart cart = cartService.getOrCreateCart(user);
         if (cart.getCartItems().isEmpty()) {
+            log.warn("Log_ID: {}, User : {}, message: {}", "OrderService400", userId, "Cart_Is_Empty_Cannot_Create_Order");
             throw new RuntimeException("Cart is empty");
         }
 
@@ -88,6 +96,7 @@ public class OrderService {
             // Update product stock ATOMICALLY
             int updatedRows = productRepository.decrementStock(cartItem.getProduct().getId(), cartItem.getQuantity());
             if (updatedRows == 0) {
+                log.warn("Log_ID: {}, Product : {}, message: {}", "OrderService409", cartItem.getProduct().getId(), "Insufficient_Stock_For_Product_" + cartItem.getProduct().getName());
                 throw new RuntimeException("Insufficient stock for product: " + cartItem.getProduct().getName());
             }
         }
@@ -101,6 +110,7 @@ public class OrderService {
         // so the checkout response reaches the user immediately.
         eventPublisher.publishEvent(new OrderPlacedEvent(this, user, discount));
 
+        log.info("Log_ID: {}, Order : {}, message: {}", "OrderService201", savedOrder.getId(), "Order_Created_Successfully_User_" + userId);
         return savedOrder;
     }
 
@@ -110,15 +120,6 @@ public class OrderService {
         }
         return baseDeliveryCharge;
     }
-
-    // Removed getUserOrders - use PaymentService or standard repository method if
-    // needed, duplicate in PaymentService to be removed
-    // Actually typically OrderService should own it. User said "OrderService and
-    // PaymentService both have overlapping getUserOrders()".
-    // I will keep it HERE in OrderService (the source of truth) and removing from
-    // PaymentService is better.
-    // Wait, the user said "overlapping... unnecessary duplication".
-    // I'll keep it here.
 
     private double calculateClusterDiscount(User user, Address address, double deliveryCharge) {
         // Implement cluster discount logic
@@ -138,38 +139,12 @@ public class OrderService {
         if (postalCode == null || postalCode.isEmpty()) {
             return java.util.Collections.emptyList();
         }
-        // Ideally: return
-        // orderRepository.findByAddressPostalCodeAndStatusNotAndOrderDateAfter(...)
-        // For now, to fix the random "stub" behavior:
-        // We will return empty list unless we actually implement the geospatial/zip
-        // query repository method.
-        // But to allow the FEATURE to theoretically work if implemented:
-        // Let's assume we don't have the repo method yet. return empty to be safe and
-        // NOT give random discounts.
         return java.util.Collections.emptyList();
-
-        // TODO: Implement: return
-        // orderRepository.findByAddressPostalCodeAndOrderDateAfter(postalCode,
-        // LocalDateTime.now().minusHours(24));
     }
 
     private void applyClusterBenefits(User user, double discountAmount) {
         // Only apply benefits if a discount was ACTUALLY given
         if (discountAmount > 0) {
-            // Logic change: If we GAVE a discount, we don't necessarily ADD to wallet
-            // unless it's a "Cashback"
-            // The method name "applyClusterBenefits" implies we apply the benefit.
-            // If the benefit IS the discount on the order (immediate), then we shouldn't
-            // ALSO add to wallet.
-            // However, if the business logic IS "Cluster orders get cashback", then this is
-            // correct.
-            // The user complaint: "creates a wallet and adds the discount amount... whether
-            // or not the user actually benefited".
-            // My fix in calculateClusterDiscount ensures discountAmount is 0 if no cluster.
-            // So now execute this ONLY if discountAmount > 0.
-
-            // Assuming the benefit IS the mock cashback for now, protecting it with check.
-
             Wallet wallet = walletRepository.findByUser(user)
                     .orElseGet(() -> {
                         Wallet newWallet = new Wallet();
@@ -187,23 +162,32 @@ public class OrderService {
             transaction.setType(WalletTransaction.TransactionType.CREDIT);
             transaction.setDescription("Cluster discount cashback"); // Clarified description
             walletTransactionRepository.save(transaction);
+            log.info("Log_ID: {}, User : {}, message: {}", "OrderService200", user != null ? user.getId() : null, "Cluster_Discount_Cashback_Credited_" + discountAmount);
         }
     }
 
     public List<Order> getUserOrders(User user) {
-        return orderRepository.findByUserOrderByOrderDateDesc(user);
+        Long userId = user != null ? user.getId() : null;
+        List<Order> orders = orderRepository.findByUserOrderByOrderDateDesc(user);
+        log.info("Log_ID: {}, User : {}, message: {}", "OrderService200", userId, "User_Orders_Retrieved_Count_" + orders.size());
+        return orders;
     }
 
     public Optional<Order> getOrderById(Long orderId, User user) {
+        Long userId = user != null ? user.getId() : null;
         Optional<Order> orderOpt = orderRepository.findById(orderId);
-        if (orderOpt.isPresent() && orderOpt.get().getUser().getId().equals(user.getId())) {
+        if (orderOpt.isPresent() && orderOpt.get().getUser().getId().equals(userId)) {
+            log.info("Log_ID: {}, Order : {}, message: {}", "OrderService200", orderId, "Order_Retrieved_For_User_" + userId);
             return orderOpt;
         }
+        log.warn("Log_ID: {}, Order : {}, message: {}", "OrderService404", orderId, "Order_Not_Found_Or_Unauthorized_User_" + userId);
         return Optional.empty();
     }
 
     public List<Order> getAllOrders() {
-        return orderRepository.findAll();
+        List<Order> orders = orderRepository.findAll();
+        log.info("Log_ID: {}, Count : {}, message: {}", "OrderService200", orders.size(), "All_Orders_Retrieved");
+        return orders;
     }
 
     public Order updateOrderStatus(Long orderId, Order.OrderStatus status) {
@@ -214,8 +198,11 @@ public class OrderService {
             if (status == Order.OrderStatus.DELIVERED) {
                 order.setDeliveryDate(LocalDateTime.now());
             }
-            return orderRepository.save(order);
+            Order savedOrder = orderRepository.save(order);
+            log.info("Log_ID: {}, Order : {}, message: {}", "OrderService200", orderId, "Order_Status_Updated_To_" + status);
+            return savedOrder;
         }
+        log.warn("Log_ID: {}, Order : {}, message: {}", "OrderService404", orderId, "Order_Not_Found_For_Status_Update");
         return null;
     }
 }

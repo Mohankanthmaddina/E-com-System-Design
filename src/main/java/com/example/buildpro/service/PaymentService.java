@@ -4,28 +4,35 @@ import com.example.buildpro.model.Order;
 import com.example.buildpro.model.User;
 import com.example.buildpro.repository.OrderRepository;
 import com.example.buildpro.repository.UserRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class PaymentService {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
+
+    public PaymentService(OrderRepository orderRepository, UserRepository userRepository, OrderService orderService) {
+        this.orderRepository = orderRepository;
+        this.userRepository = userRepository;
+        this.orderService = orderService;
+    }
 
     @org.springframework.transaction.annotation.Transactional
     public Order processPayment(Long userId, Long addressId, String paymentMethod, String paymentId) {
-        System.out.println("=== PAYMENT SERVICE - processPayment ===");
-        System.out.println("User ID: " + userId + ", Method: " + paymentMethod);
+        log.info("Log_ID: {}, User : {}, message: {}", "PaymentService200", userId, "Payment_Processing_Started_Method_" + paymentMethod);
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> {
+                    log.warn("Log_ID: {}, User Not Found : {}, message: {}", "PaymentService404", userId, "Suspicious_User");
+                    return new RuntimeException("User not found");
+                });
 
         // Use OrderService to create order (Single Source of Truth)
         // This handles stock decrement, cart clearing, and basic calculations
@@ -40,11 +47,18 @@ public class PaymentService {
         // Confirm order if payment is successful (or COD)
         order.setStatus(Order.OrderStatus.CONFIRMED);
 
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        log.info("Log_ID: {}, Order : {}, message: {}", "PaymentService201", savedOrder.getId(), "Payment_Processed_Successfully_User_" + userId);
+        return savedOrder;
     }
 
     public Order getOrderById(Long orderId) {
-        return orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> {
+            log.warn("Log_ID: {}, Order Not Found : {}, message: {}", "PaymentService404", orderId, "Order_Not_Found");
+            return new RuntimeException("Order not found");
+        });
+        log.info("Log_ID: {}, Order : {}, message: {}", "PaymentService200", orderId, "Order_Retrieved_Successfully");
+        return order;
     }
 
     public boolean verifyRazorpaySignature(String orderId, String paymentId, String signature, String secret) {
@@ -60,9 +74,15 @@ public class PaymentService {
                     hexString.append('0');
                 hexString.append(hex);
             }
-            return hexString.toString().equals(signature);
+            boolean isValid = hexString.toString().equals(signature);
+            if (isValid) {
+                log.info("Log_ID: {}, Order : {}, message: {}", "PaymentService200", orderId, "Razorpay_Signature_Verified");
+            } else {
+                log.warn("Log_ID: {}, Order : {}, message: {}", "PaymentService401", orderId, "Razorpay_Signature_Invalid");
+            }
+            return isValid;
         } catch (Exception e) {
-            System.err.println("Signature verification failed: " + e.getMessage());
+            log.error("Log_ID: {}, Order : {}, message: {}", "PaymentService500", orderId, "Signature_Verification_Failed_" + e.getMessage(), e);
             return false;
         }
     }

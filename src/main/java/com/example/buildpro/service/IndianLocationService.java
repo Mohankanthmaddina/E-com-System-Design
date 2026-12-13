@@ -2,6 +2,7 @@ package com.example.buildpro.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -9,6 +10,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class IndianLocationService {
 
@@ -22,6 +24,7 @@ public class IndianLocationService {
      * Get accurate address details for Indian locations using free APIs
      */
     public Map<String, String> getAddressFromCoordinates(double latitude, double longitude) {
+        String coords = latitude + "," + longitude;
         try {
             // Try multiple free APIs in order of accuracy for Indian addresses
             Map<String, String> result = null;
@@ -29,37 +32,37 @@ public class IndianLocationService {
             // 1. Try OpenStreetMap Nominatim with Indian focus (most reliable free API)
             result = getAddressFromNominatimIndia(latitude, longitude);
             if (isValidIndianAddress(result)) {
-                System.out.println("Using Nominatim India result");
+                log.info("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService200", coords, "Address_Resolved_Via_Nominatim_India");
                 return result;
             }
 
             // 2. Try Here Maps API (free tier, good for India)
             result = getAddressFromHereMapsIndia(latitude, longitude);
             if (isValidIndianAddress(result)) {
-                System.out.println("Using Here Maps India result");
+                log.info("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService200", coords, "Address_Resolved_Via_HereMaps_India");
                 return result;
             }
 
             // 3. Try Mapbox API (free tier, good accuracy)
             result = getAddressFromMapboxIndia(latitude, longitude);
             if (isValidIndianAddress(result)) {
-                System.out.println("Using Mapbox India result");
+                log.info("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService200", coords, "Address_Resolved_Via_Mapbox_India");
                 return result;
             }
 
             // 4. Try Google Maps API (if key is available)
             result = getAddressFromGoogleMapsIndia(latitude, longitude);
             if (isValidIndianAddress(result)) {
-                System.out.println("Using Google Maps India result");
+                log.info("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService200", coords, "Address_Resolved_Via_GoogleMaps_India");
                 return result;
             }
 
             // If all fail, return fallback
-            System.out.println("All APIs failed, using fallback address");
+            log.warn("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService404", coords, "All_Geocoding_APIs_Failed_Using_Fallback");
             return getFallbackAddress();
 
         } catch (Exception e) {
-            System.err.println("Error getting address from coordinates: " + e.getMessage());
+            log.error("Log_ID: {}, Coordinates : {}, message: {}", "IndianLocationService500", coords, "Error_Resolving_Address_" + e.getMessage(), e);
             return getFallbackAddress();
         }
     }
@@ -147,7 +150,7 @@ public class IndianLocationService {
                 return result;
             }
         } catch (Exception e) {
-            System.err.println("Nominatim India API error: " + e.getMessage());
+            log.warn("Log_ID: {}, Provider : {}, message: {}", "IndianLocationService500", "Nominatim_India", "API_Error_" + e.getMessage());
         }
         return new HashMap<>();
     }
@@ -187,7 +190,7 @@ public class IndianLocationService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Here Maps India API error: " + e.getMessage());
+            log.warn("Log_ID: {}, Provider : {}, message: {}", "IndianLocationService500", "HereMaps_India", "API_Error_" + e.getMessage());
         }
         // Fallback to Mapbox if Here Maps fails
         return getAddressFromMapboxIndia(latitude, longitude);
@@ -239,7 +242,7 @@ public class IndianLocationService {
                 return address;
             }
         } catch (Exception e) {
-            System.err.println("Mapbox India API error: " + e.getMessage());
+            log.warn("Log_ID: {}, Provider : {}, message: {}", "IndianLocationService500", "Mapbox_India", "API_Error_" + e.getMessage());
         }
         return new HashMap<>();
     }
@@ -253,7 +256,7 @@ public class IndianLocationService {
             // For now, return empty to use free APIs only
             return new HashMap<>();
         } catch (Exception e) {
-            System.err.println("Google Maps India API error: " + e.getMessage());
+            log.warn("Log_ID: {}, Provider : {}, message: {}", "IndianLocationService500", "GoogleMaps_India", "API_Error_" + e.getMessage());
         }
         return new HashMap<>();
     }

@@ -1,7 +1,6 @@
 package com.example.buildpro.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -14,15 +13,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @Service
 public class GeminiService {
 
-    private static final Logger logger = LoggerFactory.getLogger(GeminiService.class);
-
-    @Value("${gemini.api.key}")
+    @Value(value = "${gemini.api.key}")
     private String apiKey;
 
-    @Value("${gemini.api.url}")
+    @Value(value = "${gemini.api.url}")
     private String apiUrl;
 
     private final RestClient restClient;
@@ -33,17 +31,19 @@ public class GeminiService {
 
     public String getChatResponse(String userMessage) {
         if (userMessage == null || userMessage.isBlank()) {
+            log.warn("Log_ID: {}, Input : {}, message: {}", "GeminiService400", "blank_message", "Empty_User_Message");
             return "Please enter a message.";
         }
 
         String url = this.apiUrl;
         String key = this.apiKey;
         if (url == null || url.isBlank() || key == null || key.isBlank()) {
-            logger.error("Gemini API configuration is missing (apiUrl or apiKey is blank).");
+            log.error("Log_ID: {}, Config : {}, message: {}", "GeminiService500", "apiUrl_or_apiKey", "Gemini_API_Configuration_Missing");
             return "I'm having trouble connecting to my brain right now. Please try again later.";
         }
 
         try {
+            log.info("Log_ID: {}, PromptLength : {}, message: {}", "GeminiService200", userMessage.length(), "Calling_Gemini_Chat_API");
             String systemPrompt = """
                     You are a helpful assistant for a E-commerce Marketplace application.
                     Here is the map of the application:
@@ -86,10 +86,12 @@ public class GeminiService {
                     .retrieve()
                     .body(new ParameterizedTypeReference<Map<String, Object>>() {});
 
-            return extractTextFromResponse(response);
+            String reply = extractTextFromResponse(response);
+            log.info("Log_ID: {}, ResponseLength : {}, message: {}", "GeminiService200", reply.length(), "Gemini_Chat_Response_Generated");
+            return reply;
 
         } catch (Exception e) {
-            logger.error("Error calling Gemini API", e);
+            log.error("Log_ID: {}, Error : {}, message: {}", "GeminiService500", e.getMessage(), "Error_Calling_Gemini_API", e);
             return "I'm having trouble connecting to my brain right now. Please try again later.";
         }
     }
@@ -101,6 +103,7 @@ public class GeminiService {
      */
     @Async("aiTaskExecutor")
     public CompletableFuture<String> getChatResponseAsync(String userMessage) {
+        log.info("Log_ID: {}, PromptLength : {}, message: {}", "GeminiService200", userMessage != null ? userMessage.length() : 0, "Async_Gemini_Chat_Initiated");
         return CompletableFuture.completedFuture(getChatResponse(userMessage));
     }
 

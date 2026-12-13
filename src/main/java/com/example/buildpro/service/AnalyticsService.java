@@ -9,6 +9,7 @@ import com.example.buildpro.repository.CategoryRepository;
 import com.example.buildpro.repository.ProductRepository;
 import com.example.buildpro.repository.analytics.ProductTrendingAnalyticsRepository;
 import com.example.buildpro.repository.analytics.UserCategoryPreferenceRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,20 +18,17 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class AnalyticsService {
 
-    @Autowired
-    private UserCategoryPreferenceRepository userCategoryPreferenceRepository;
+    private final UserCategoryPreferenceRepository userCategoryPreferenceRepository;
 
-    @Autowired
-    private ProductTrendingAnalyticsRepository productTrendingAnalyticsRepository;
+    private final ProductTrendingAnalyticsRepository productTrendingAnalyticsRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
 
     // ─── In-memory cache for the sorted trending product feed ───────────────
     // Refreshed every 5 minutes by refreshTrendingCache().
@@ -38,16 +36,31 @@ public class AnalyticsService {
     private volatile List<Product> cachedTrendingFeed = Collections.emptyList();
     private volatile Map<Long, Integer> cachedRankMap = Collections.emptyMap();
 
+    public AnalyticsService(UserCategoryPreferenceRepository userCategoryPreferenceRepository, ProductTrendingAnalyticsRepository productTrendingAnalyticsRepository, ProductRepository productRepository, CategoryRepository categoryRepository) {
+        this.userCategoryPreferenceRepository = userCategoryPreferenceRepository;
+        this.productTrendingAnalyticsRepository = productTrendingAnalyticsRepository;
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
     /**
      * Retrieves the latest category preference for a given user.
      */
     public Optional<UserCategoryPreference> getUserCategoryPreference(User user) {
         if (user == null || user.getId() == null) {
+            log.warn("Log_ID: {}, User Not Found : {}, message: {}", "AnalyticsService404", null, "Suspicious_User");
             return Optional.empty();
         }
         try {
-            return userCategoryPreferenceRepository.findFirstByUserIdOrderByCalculatedAtDesc(user.getId());
+            Optional<UserCategoryPreference> pref = userCategoryPreferenceRepository.findFirstByUserIdOrderByCalculatedAtDesc(user.getId());
+            if (pref.isPresent()) {
+                log.info("Log_ID: {}, User : {}, message: {}", "AnalyticsService200", user.getId(), "User_Category_Preference_Found");
+            } else {
+                log.info("Log_ID: {}, User : {}, message: {}", "AnalyticsService204", user.getId(), "No_Category_Preference_For_User");
+            }
+            return pref;
         } catch (Exception e) {
+            log.error("Log_ID: {}, User : {}, message: {}", "AnalyticsService500", user.getId(), "Failed_Fetching_User_Preference_" + e.getMessage(), e);
             return Optional.empty();
         }
     }
@@ -57,8 +70,11 @@ public class AnalyticsService {
      */
     public List<ProductTrendingAnalytics> getTopTrendingAnalytics() {
         try {
-            return productTrendingAnalyticsRepository.findAllByOrderByRankOrderAsc();
+            List<ProductTrendingAnalytics> trending = productTrendingAnalyticsRepository.findAllByOrderByRankOrderAsc();
+            log.info("Log_ID: {}, Count : {}, message: {}", "AnalyticsService200", trending.size(), "Top_Trending_Analytics_Retrieved");
+            return trending;
         } catch (Exception e) {
+            log.error("Log_ID: {}, Error : {}, message: {}", "AnalyticsService500", e.getMessage(), "Failed_Fetching_Top_Trending_Analytics", e);
             return Collections.emptyList();
         }
     }
@@ -102,9 +118,10 @@ public class AnalyticsService {
             // Atomic volatile swap — no locking needed
             this.cachedRankMap = rankMap;
             this.cachedTrendingFeed = allProducts;
+            log.info("Log_ID: {}, CachedProducts : {}, message: {}", "AnalyticsService200", allProducts.size(), "Trending_Cache_Refreshed");
         } catch (Exception e) {
             // Keep stale cache on error — never return empty to users
-            System.err.println("[Analytics] Cache refresh failed: " + e.getMessage());
+            log.error("Log_ID: {}, Error : {}, message: {}", "AnalyticsService500", e.getMessage(), "Trending_Cache_Refresh_Failed", e);
         }
     }
 
@@ -114,12 +131,14 @@ public class AnalyticsService {
      * - Active User: Personalized preferred-category boost on top of cache.
      */
     public List<Product> getUserProductFeed(User user) {
+        Long userId = user != null ? user.getId() : null;
         // Use cached feed — no full DB scan per HTTP request
         List<Product> allProducts = new ArrayList<>(cachedTrendingFeed);
         Optional<UserCategoryPreference> prefOpt = getUserCategoryPreference(user);
 
         if (prefOpt.isEmpty()) {
             // New user — cache is already sorted by trending rank
+            log.info("Log_ID: {}, User : {}, message: {}", "AnalyticsService200", userId, "Returning_Trending_Product_Feed_Count_" + allProducts.size());
             return allProducts;
         }
 
@@ -155,6 +174,7 @@ public class AnalyticsService {
             return Long.compare(id1, id2);
         });
 
+        log.info("Log_ID: {}, User : {}, message: {}", "AnalyticsService200", userId, "Personalized_Product_Feed_Generated_Count_" + allProducts.size());
         return allProducts;
     }
 
@@ -163,6 +183,7 @@ public class AnalyticsService {
      * position #1.
      */
     public List<Category> getCategoryFeed(User user) {
+        Long userId = user != null ? user.getId() : null;
         List<Category> allCategories = new ArrayList<>(categoryRepository.findAll());
         Optional<UserCategoryPreference> prefOpt = getUserCategoryPreference(user);
 
@@ -193,6 +214,7 @@ public class AnalyticsService {
             });
         }
 
+        log.info("Log_ID: {}, User : {}, message: {}", "AnalyticsService200", userId, "Category_Feed_Generated_Count_" + allCategories.size());
         return allCategories;
     }
 

@@ -1,6 +1,7 @@
 package com.example.buildpro.event;
 
 import com.example.buildpro.model.User;
+import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
 /**
@@ -9,6 +10,7 @@ import org.springframework.context.ApplicationEvent;
  * side effects (wallet cashback, notifications) without blocking
  * the HTTP response to the user.
  */
+@Getter
 public class OrderPlacedEvent extends ApplicationEvent {
 
     private final User user;
@@ -20,11 +22,4 @@ public class OrderPlacedEvent extends ApplicationEvent {
         this.discountAmount = discountAmount;
     }
 
-    public User getUser() {
-        return user;
-    }
-
-    public double getDiscountAmount() {
-        return discountAmount;
-    }
 }

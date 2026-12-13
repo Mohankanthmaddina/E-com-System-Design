@@ -9,19 +9,28 @@ import org.springframework.stereotype.Service;
 import com.example.buildpro.model.Address;
 import com.example.buildpro.model.User;
 import com.example.buildpro.repository.AddressRepository;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 public class AddressService {
 
-    @Autowired
-    private AddressRepository addressRepository;
+    private final AddressRepository addressRepository;
+
+    public AddressService(AddressRepository addressRepository) {
+        this.addressRepository = addressRepository;
+    }
 
     public List<Address> getUserAddresses(User user) {
-        return addressRepository.findByUser(user);
+        Long userId = user != null ? user.getId() : null;
+        List<Address> addresses = addressRepository.findByUser(user);
+        log.info("Log_ID: {}, User : {}, message: {}", "AddressService200", userId, "User_Addresses_Fetched_Count_" + addresses.size());
+        return addresses;
     }
 
     @org.springframework.transaction.annotation.Transactional
     public Address createAddress(User user, Address address) {
+        Long userId = user != null ? user.getId() : null;
         address.setUser(user);
 
         // If this is the first address, set it as default
@@ -29,9 +38,6 @@ public class AddressService {
             address.setIsDefault(true);
         } else if (address.getIsDefault()) {
             // New one is default, reset others
-            // Implementation note: we save the new one effectively first or after?
-            // If we save first, we must exclude its ID.
-            // Let's save first.
         }
 
         Address savedAddress = addressRepository.save(address);
@@ -40,6 +46,7 @@ public class AddressService {
             addressRepository.removeDefaultStatus(user, savedAddress.getId());
         }
 
+        log.info("Log_ID: {}, User : {}, message: {}", "AddressService201", userId, "Address_Created_ID_" + savedAddress.getId());
         return savedAddress;
     }
 
@@ -75,8 +82,10 @@ public class AddressService {
                 }
             }
 
+            log.info("Log_ID: {}, Address : {}, message: {}", "AddressService200", addressId, "Address_Updated_Successfully");
             return savedAddress;
         }
+        log.warn("Log_ID: {}, Address : {}, message: {}", "AddressService404", addressId, "Address_Not_Found_For_Update");
         return null;
     }
 
@@ -97,14 +106,22 @@ public class AddressService {
                     addressRepository.save(newDefault);
                 }
             }
+            log.info("Log_ID: {}, Address : {}, message: {}", "AddressService200", addressId, "Address_Deleted_Successfully");
             return true;
         }
+        log.warn("Log_ID: {}, Address : {}, message: {}", "AddressService404", addressId, "Address_Not_Found_For_Delete");
         return false;
     }
 
     public Address getDefaultAddress(User user) {
+        Long userId = user != null ? user.getId() : null;
         List<Address> defaultAddresses = addressRepository.findByUserAndIsDefaultTrue(user);
-        return defaultAddresses.isEmpty() ? null : defaultAddresses.get(0);
+        if (defaultAddresses.isEmpty()) {
+            log.warn("Log_ID: {}, User : {}, message: {}", "AddressService404", userId, "Default_Address_Not_Found");
+            return null;
+        }
+        log.info("Log_ID: {}, User : {}, message: {}", "AddressService200", userId, "Default_Address_Retrieved");
+        return defaultAddresses.get(0);
     }
 
     // stable efficient query
