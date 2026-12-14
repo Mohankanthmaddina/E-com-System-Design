@@ -197,7 +197,6 @@ public class DebugController {
         log.info("Message : {} | Order_id : {}, Log_id : {}", "Starting AdminService debug API", id, "DebugAdminService0001");
 
         try {
-            //System.out.println("Testing AdminService for order ID: " + id);
             OrderDTO orderDTO = adminService.getOrderDTOById(id);
 
             if (orderDTO == null) {
@@ -330,8 +329,6 @@ public class DebugController {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            /*System.out.println("=== DEBUG USER ORDERS ===");
-            System.out.println("Fetching orders for user ID: " + userId);*/
 
             // Test AdminService method
             List<OrderDTO> userOrders = adminService.getOrdersByUserId(userId);
@@ -341,7 +338,6 @@ public class DebugController {
             result.put("ordersCount", userOrders.size());
             result.put("orders", userOrders);
 
-            System.out.println("✅ Found " + userOrders.size() + " orders for user ID: " + userId);
 
         } catch (Exception e) {
             result.put("success", false);
@@ -357,8 +353,6 @@ public class DebugController {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            /*System.out.println("=== DEBUG ORDER DETAILS ===");
-            System.out.println("Testing order details for order ID: " + orderId);*/
 
             // Test AdminService method
             OrderDTO orderDTO = adminService.getOrderDTOById(orderId);
@@ -394,9 +388,6 @@ public class DebugController {
             } else {
                 result.put("orderItems", "No items found");
             }
-
-            System.out.println("✅ Order details loaded successfully for order ID: " + orderId);
-
         } catch (Exception e) {
             result.put("success", false);
             result.put("error", e.getMessage());
