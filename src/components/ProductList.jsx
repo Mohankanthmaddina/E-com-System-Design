@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import Layout from './common/Layout';
+import { extractList } from '../utils/api';
 
 function ProductList() {
     const [products, setProducts] = useState([]);
@@ -15,6 +16,19 @@ function ProductList() {
     const queryParams = new URLSearchParams(location.search);
     const categoryParam = queryParams.get('category');
     const searchQuery = queryParams.get('q');
+    const parsedPage = parseInt(queryParams.get('page') || '0', 10);
+    const parsedSize = parseInt(queryParams.get('size') || '12', 10);
+    const pageParam = Number.isNaN(parsedPage) || parsedPage < 0 ? 0 : parsedPage;
+    const sizeParam = Number.isNaN(parsedSize) || parsedSize < 1 ? 12 : parsedSize;
+
+    const [pageMeta, setPageMeta] = useState({
+        page: 0,
+        size: 12,
+        totalPages: 1,
+        totalElements: 0,
+        first: true,
+        last: true
+    });
 
     // Advanced Filter and Sort states
     const [localSearch, setLocalSearch] = useState('');
@@ -43,7 +57,7 @@ function ProductList() {
 
     useEffect(() => {
         fetchData();
-    }, [categoryParam, searchQuery]);
+    }, [categoryParam, searchQuery, pageParam, sizeParam]);
 
     const fetchData = async () => {
         setLoading(true);
@@ -54,45 +68,67 @@ function ProductList() {
             // Fetch personalized/reordered categories for sidebar
             try {
                 const catRes = await axios.get(`/api/analytics/categories${userQueryStr}`);
-                if (Array.isArray(catRes.data) && catRes.data.length > 0) {
-                    setCategories(catRes.data);
+                const analyticsCats = extractList(catRes.data);
+                if (analyticsCats.length > 0) {
+                    setCategories(analyticsCats);
                 } else {
                     const fallbackCat = await axios.get('/products/categories');
-                    setCategories(fallbackCat.data || []);
+                    setCategories(extractList(fallbackCat.data));
                 }
-            } catch (catErr) {
+            } catch {
                 const fallbackCat = await axios.get('/products/categories');
-                setCategories(fallbackCat.data || []);
+                setCategories(extractList(fallbackCat.data));
             }
 
-            // Fetch products based on category, search, or analytics feed
+            // Fetch products based on category, search, or paginated catalog
             if (searchQuery) {
                 const prodRes = await axios.get(`/products/search?q=${encodeURIComponent(searchQuery)}`);
-                setProducts(prodRes.data.products || prodRes.data || []);
+                const list = extractList(prodRes.data);
+                setProducts(list);
+                setPageMeta({
+                    page: 0,
+                    size: list.length || sizeParam,
+                    totalPages: 1,
+                    totalElements: list.length,
+                    first: true,
+                    last: true
+                });
             } else if (categoryParam) {
                 const prodRes = await axios.get(`/products/category/${encodeURIComponent(categoryParam)}`);
-                setProducts(prodRes.data || []);
+                const list = extractList(prodRes.data);
+                setProducts(list);
+                setPageMeta({
+                    page: 0,
+                    size: list.length || sizeParam,
+                    totalPages: 1,
+                    totalElements: list.length,
+                    first: true,
+                    last: true
+                });
             } else {
-                // Main Feed -> Analytics Recommendation Feed
-                try {
-                    // const feedRes = await axios.get(`/api/analytics/feed${userQueryStr}`);
-                    // if (feedRes.data && Array.isArray(feedRes.data.products)) {
-                    //     setProducts(feedRes.data.products);
-                    //     setAnalyticsMeta({
-                    //         isNewUser: feedRes.data.isNewUser,
-                    //         feedType: feedRes.data.feedType,
-                    //         preferredCategory: feedRes.data.preferredCategory,
-                    //         trendingProducts: feedRes.data.trendingProducts || []
-                    //     });
-                    // } else {
-                    //     const fallbackProd = await axios.get('/products');
-                    //     setProducts(fallbackProd.data || []);
-                    // }
-                    const fallbackProd = await axios.get('/products');
-                    setProducts(fallbackProd.data || []);
-                } catch (feedErr) {
-                    const fallbackProd = await axios.get('/products');
-                    setProducts(fallbackProd.data || []);
+                const prodRes = await axios.get(`/products?page=${pageParam}&size=${sizeParam}`);
+                const data = prodRes.data;
+                const list = extractList(data);
+                setProducts(list);
+
+                if (data && !Array.isArray(data) && Array.isArray(data.content)) {
+                    setPageMeta({
+                        page: data.number ?? pageParam,
+                        size: data.size ?? sizeParam,
+                        totalPages: Math.max(1, data.totalPages ?? 1),
+                        totalElements: data.totalElements ?? list.length,
+                        first: Boolean(data.first ?? pageParam === 0),
+                        last: Boolean(data.last ?? true)
+                    });
+                } else {
+                    setPageMeta({
+                        page: 0,
+                        size: list.length || sizeParam,
+                        totalPages: 1,
+                        totalElements: list.length,
+                        first: true,
+                        last: true
+                    });
                 }
             }
             setError(null);
@@ -138,6 +174,16 @@ function ProductList() {
         setSortBy('');
     };
 
+    const handlePageChange = (nextPage, nextSize = sizeParam) => {
+        const safePage = Math.max(0, nextPage);
+        const safeSize = Math.max(1, nextSize);
+        const params = new URLSearchParams(location.search);
+        params.set('page', String(safePage));
+        params.set('size', String(safeSize));
+        navigate(`/products?${params.toString()}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     // Extract unique brands from loaded products
     const uniqueBrands = Array.from(new Set(products.map(p => p.brand).filter(Boolean)));
 
@@ -160,10 +206,10 @@ function ProductList() {
 
         return true;
     }).sort((a, b) => {
-        if (sortBy === 'price-asc') return a.price - b.price;
-        if (sortBy === 'price-desc') return b.price - a.price;
-        if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
-        if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
+        if (sortBy === 'price-asc') return (a.price ?? 0) - (b.price ?? 0);
+        if (sortBy === 'price-desc') return (b.price ?? 0) - (a.price ?? 0);
+        if (sortBy === 'name-asc') return (a.name || '').localeCompare(b.name || '');
+        if (sortBy === 'name-desc') return (b.name || '').localeCompare(a.name || '');
         return 0;
     });
 
@@ -341,11 +387,32 @@ function ProductList() {
                             </div>
                         )}
 
-                        <div className="mb-8 flex justify-between items-center">
+                        <div className="mb-8 flex flex-wrap gap-3 justify-between items-center">
                             <h1 className="text-3xl font-bold text-gray-800">
                                 {searchQuery ? `Search results for "${searchQuery}"` : (categoryParam || 'All Products')}
                             </h1>
-                            <p className="text-gray-500 font-medium">{filteredProducts.length} Items found</p>
+                            <div className="flex items-center gap-4">
+                                {!searchQuery && !categoryParam && (
+                                    <select
+                                        value={sizeParam}
+                                        onChange={(e) => handlePageChange(0, parseInt(e.target.value, 10))}
+                                        aria-label="Products per page"
+                                        className="px-3 py-1.5 border border-gray-200 rounded-xl text-sm text-gray-700 bg-white outline-none focus:ring-2 focus:ring-blue-600"
+                                    >
+                                        <option value={12}>12 / page</option>
+                                        <option value={24}>24 / page</option>
+                                        <option value={48}>48 / page</option>
+                                        {![12, 24, 48].includes(sizeParam) && (
+                                            <option value={sizeParam}>{sizeParam} / page</option>
+                                        )}
+                                    </select>
+                                )}
+                                <p className="text-gray-500 font-medium">
+                                    {!searchQuery && !categoryParam && pageMeta.totalElements > 0
+                                        ? `Showing ${filteredProducts.length} of ${pageMeta.totalElements} Items`
+                                        : `${filteredProducts.length} Items found`}
+                                </p>
+                            </div>
                         </div>
 
                         {loading ? (
@@ -414,6 +481,44 @@ function ProductList() {
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        )}
+
+                        {/* Pagination Controls */}
+                        {!loading && !error && !searchQuery && !categoryParam && pageMeta.totalPages > 1 && (
+                            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                <p className="text-sm text-gray-500 font-medium">
+                                    Page <span className="font-bold text-gray-800">{pageMeta.page + 1}</span> of{' '}
+                                    <span className="font-bold text-gray-800">{pageMeta.totalPages}</span>
+                                </p>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => handlePageChange(Math.min(pageMeta.page - 1, pageMeta.totalPages - 1))}
+                                        disabled={pageMeta.first || pageMeta.page <= 0}
+                                        className="px-4 py-2 rounded-xl text-sm font-bold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                                    >
+                                        Previous
+                                    </button>
+                                    {Array.from({ length: pageMeta.totalPages }, (_, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => handlePageChange(index)}
+                                            className={`w-10 h-10 rounded-xl text-sm font-bold border-none cursor-pointer transition-all ${pageMeta.page === index
+                                                ? 'bg-blue-600 text-white shadow-md'
+                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                                }`}
+                                        >
+                                            {index + 1}
+                                        </button>
+                                    ))}
+                                    <button
+                                        onClick={() => handlePageChange(pageMeta.page + 1)}
+                                        disabled={pageMeta.last || pageMeta.page >= pageMeta.totalPages - 1}
+                                        className="px-4 py-2 rounded-xl text-sm font-bold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                                    >
+                                        Next
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </main>
