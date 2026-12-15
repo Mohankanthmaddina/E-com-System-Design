@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(CartController.class)
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 @TestPropertySource(properties = {
-        "jwt.secret=dGVzdC1zZWNyZXQta2V5LWZvci1qd3QtdGVzdGluZy0xMjM0NTY3ODkw"
+        "jwt.secret=${JWT_SECRET}"
 })
 class CartControllerTest {
 

@@ -35,9 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(PaymentController.class)
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 @TestPropertySource(properties = {
-        "jwt.secret=dGVzdC1zZWNyZXQta2V5LWZvci1qd3QtdGVzdGluZy0xMjM0NTY3ODkw",
-        "razorpay.key.id=rzp_test_key",
-        "razorpay.key.secret=rzp_test_secret"
+        "jwt.secret=${JWT_SECRET}",
+        "razorpay.key.id=${RAZORPAY_KEY_ID}",
+        "razorpay.key.secret=${RAZORPAY_KEY_SECRET}"
 })
 class PaymentControllerTest {
 

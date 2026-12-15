@@ -35,8 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(UserProfileRestController.class)
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 @TestPropertySource(properties = {
-        "spring.mail.username=support@megamart.test",
-        "jwt.secret=dGVzdC1zZWNyZXQta2V5LWZvci1qd3QtdGVzdGluZy0xMjM0NTY3ODkw"
+        "spring.mail.username=${MAIL_USERNAME}",
+        "jwt.secret=${JWT_SECRET}"
 })
 class UserProfileRestControllerTest {
 
